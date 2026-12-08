@@ -1,0 +1,38 @@
+name: docs jobs
+
+# The runner group and entry workflow pin this file to the same reviewed commit.
+on: workflow_call
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: >-
+      ${{
+        vars.MAAS_EPHEMERAL_RUNNERS == '1' &&
+        github.repository == 'PJ-EAI/MaaS-client' &&
+        startsWith(github.workflow_ref, 'PJ-EAI/MaaS-client/.github/workflows/docs.yml@') &&
+        (
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch')
+        ) &&
+        'maas-ci-build' || 'ubuntu-latest'
+      }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install
+        working-directory: website
+        run: npm ci
+      - name: Build
+        working-directory: website
+        run: npm run build

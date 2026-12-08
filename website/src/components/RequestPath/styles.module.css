@@ -1,0 +1,28 @@
+.figure {margin: 0; min-width: 0;}
+.board {height: 350px; border: 1px solid #e2e6eb; border-radius: 8px; background-color: #fafbfc; background-image: linear-gradient(#edf0f4 1px, transparent 1px), linear-gradient(90deg,#edf0f4 1px,transparent 1px); background-size: 30px 30px; overflow: hidden;}
+.caption, .bottom {font: 10px/1.6 'SFMono-Regular', Consolas, monospace; letter-spacing: .04em; color: #697585; display: flex; justify-content: space-between; gap: 10px; padding: 19px 21px;}
+.illustration {height: 245px; position: relative;}
+.arm {position: absolute; width: 175px; height: 180px; top: 30px; left: 7%; transition: opacity .15s;}
+.floor {position: absolute; width: 170px; height: 65px; left: 0; bottom: -8px; border: 1px dashed #c8d0dc; border-radius: 50%; transform: rotate(-12deg); background: #f5f7fa;}
+.base {position: absolute; width: 61px; height: 22px; left: 32px; bottom: 8px; border-radius: 4px 4px 10px 10px; background: #344155; box-shadow: 0 7px 0 #dce2eb; transform: skewY(-10deg);}
+.lower,.upper {position: absolute; border: 1px solid #cbd3df; background: linear-gradient(90deg,#d4dce8,#f7faff 40%,#e6ebf3); border-radius: 9px; box-shadow: inset -4px 0 0 #c4cfde;}
+.lower {left: 54px; bottom: 25px; width: 25px; height: 92px; transform: rotate(-26deg); transform-origin: 50% 90%;}
+.upper {left: 22px; bottom: 101px; width: 92px; height: 23px; transform: rotate(-27deg); transform-origin: 15% 50%;}
+.jointLow,.jointHigh {position: absolute; width: 27px; height: 27px; background: #344155; border: 5px solid #e2e8f1; border-radius: 50%; box-shadow: 0 0 0 1px #b6c2d2;}
+.jointLow {left: 51px; bottom: 22px;}.jointHigh {left: 17px; bottom: 101px;}
+.wrist {position: absolute; width: 29px; height: 20px; left: 98px; bottom: 141px; transform: rotate(-26deg); background: #232a35; border: 4px solid #8f99a8; border-radius: 5px;}
+.gripper {position: absolute; width: 21px; height: 23px; left: 122px; bottom: 149px; border: 5px solid #344155; border-left: 0; transform: rotate(-25deg); border-radius: 1px 4px 4px 1px;}
+.wire {position: absolute; top: 127px; left: 43%; width: 19%; border-top: 1px dashed #8f9bad;}
+.layers {position: absolute; right: 20px; top: 73px; width: 157px; transition: opacity .15s;}
+.layers div {background: #fff; border: 1px solid #dfe4eb; border-radius: 5px; padding: 14px 11px; font: 10px/1.5 monospace; color: #687585; transform: skewY(-7deg); margin-top: -4px;}
+.layers div:first-child {position: relative; z-index: 2; color: #263244; box-shadow: 0 4px 15px #17212f09;}
+.model {position: absolute; right: 38px; top: 18px; border-radius: 4px; padding: 5px 11px; font: 10px/1.5 monospace; letter-spacing: .04em; color: #fff; background: #232a35;}
+.robotLabel {position: absolute; bottom: 5px; left: 22px; color: #5c6878; font: 10px/1.5 monospace;}
+.bottom {border-top: 1px solid #e2e6eb; padding-block: 12px; margin-inline: 20px; padding-inline: 0;}
+.board[data-selected='0'] .layers {opacity: .5;}.board[data-selected='1'] .arm {opacity: .6;}.board[data-selected='2'] .model {outline: 2px solid #c9d0db; outline-offset: 4px;}
+.controls {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 14px;}
+.controls button {border: 1px solid #e2e6eb; border-radius: 5px; padding: 9px 3px; background: #fff; color: #636d7a; font: inherit; font-size: 12px; cursor: pointer;}
+.controls button[aria-pressed='true'] {border-color: #232a35; background: #f4f5f7; color: #232a35;}
+.detail {font-size: 12px; color: #687381; line-height: 1.7; min-height: 45px; margin-top: 10px;}
+@media (max-width: 480px) {.board {height: 315px;}.illustration {height: 210px;}.arm {left: 0; top: 10px; transform: scale(.85); transform-origin: bottom left;}.layers {right: 12px; top: 63px; width: 125px;}.layers div {padding: 12px 9px; font-size: 9px;}.wire {left: 37%;top:110px;}.model {right:23px;top:12px;}.caption {font-size:9px;padding-inline:15px;}.robotLabel {bottom:0;}}
+@media (pointer: coarse) {.controls button {min-height:44px;}}

@@ -1,0 +1,50 @@
+name: client jobs
+
+# The runner group and entry workflow pin this file to the same reviewed commit.
+on: workflow_call
+
+permissions:
+  contents: read
+
+jobs:
+  robot-client:
+    runs-on: >-
+      ${{
+        vars.MAAS_EPHEMERAL_RUNNERS == '1' &&
+        github.repository == 'PJ-EAI/MaaS-client' &&
+        startsWith(github.workflow_ref, 'PJ-EAI/MaaS-client/.github/workflows/ci.yml@') &&
+        (
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch')
+        ) &&
+        'maas-ci-build' || 'ubuntu-latest'
+      }}
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install only the client packages
+        run: python -m pip install "./packages/vla-maas-protocol[test]" "./packages/vla-maas-robot[test]"
+      - name: Protocol tests
+        working-directory: packages/vla-maas-protocol
+        run: python -m pytest -q
+      - name: Robot client tests
+        working-directory: packages/vla-maas-robot
+        run: python -m pytest -q
+      - name: robotctl entry point
+        run: robotctl --help
+      - name: No server packages installed
+        run: |
+          ! python -c "import vllm" 2>/dev/null
+          ! python -c "import torch" 2>/dev/null
+      - name: Runner controller tests
+        if: matrix.python == '3.12'
+        run: python -m unittest discover -s deployment/runner -p 'test_*.py'

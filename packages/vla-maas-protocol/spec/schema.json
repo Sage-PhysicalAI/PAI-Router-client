@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "maas-robot/1",
+  "title": "VLA MaaS standard Robot protocol, handshake and control messages",
+  "description": "Frames are MessagePack maps. obs and actions frames carry NumPy arrays (openpi-client ndarray maps) and are specified in robot_protocol.md.",
+  "$defs": {
+    "role": {
+      "anyOf": [
+        {
+          "enum": [
+            "front",
+            "top",
+            "left",
+            "right",
+            "wrist",
+            "wrist_left",
+            "wrist_right"
+          ]
+        },
+        {
+          "$ref": "#/$defs/name"
+        }
+      ],
+      "description": "A standard camera role, or a custom one matching name; a model uses a custom role only when its card maps it."
+    },
+    "field": {
+      "enum": [
+        "joint_pos",
+        "joint_vel",
+        "eef_pose",
+        "bimanual_eef_pose",
+        "gripper",
+        "base_pose"
+      ]
+    },
+    "space": {
+      "enum": [
+        "joint_pos",
+        "eef_pose",
+        "bimanual_eef_pose",
+        "libero_osc"
+      ]
+    },
+    "action_field": {
+      "anyOf": [
+        {"$ref": "#/$defs/field"},
+        {"const": "libero_osc"}
+      ]
+    },
+    "protocol": {
+      "type": "string",
+      "pattern": "^maas-robot/[0-9]+$"
+    },
+    "server_hello": {
+      "type": "object",
+      "required": [
+        "type",
+        "protocol",
+        "model",
+        "requires",
+        "provides"
+      ],
+      "properties": {
+        "type": {
+          "const": "server_hello"
+        },
+        "protocol": {
+          "$ref": "#/$defs/protocol"
+        },
+        "model": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "object",
+          "required": [
+            "images",
+            "state"
+          ],
+          "properties": {
+            "images": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/role"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "state": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/field"
+              }
+            },
+            "pose_frames": {
+              "type": "object",
+              "required": ["left", "right"],
+              "properties": {"left": {"type": "string", "minLength": 1}, "right": {"type": "string", "minLength": 1}},
+              "additionalProperties": false
+            },
+            "sensors": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/name"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/name"
+                }
+              },
+              "description": "Optional: sensor name -> channels the model reads. Omitted when the model reads no sensors."
+            }
+          }
+        },
+        "provides": {
+          "type": "object",
+          "required": [
+            "space",
+            "fields",
+            "horizon",
+            "control_hz"
+          ],
+          "properties": {
+            "space": {
+              "$ref": "#/$defs/space"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/action_field"
+              }
+            },
+            "mode": {
+              "enum": ["absolute", "normalized_delta"],
+              "default": "absolute",
+              "description": "normalized_delta is only valid for the simulation-only libero_osc action space."
+            },
+            "horizon": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "control_hz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      }
+    },
+    "robot_hello": {
+      "type": "object",
+      "required": [
+        "type",
+        "protocol",
+        "robot_id",
+        "embodiment",
+        "dof",
+        "images",
+        "state",
+        "action_spaces"
+      ],
+      "properties": {
+        "type": {
+          "const": "robot_hello"
+        },
+        "protocol": {
+          "$ref": "#/$defs/protocol"
+        },
+        "robot_id": {
+          "type": "string"
+        },
+        "embodiment": {
+          "type": "string"
+        },
+        "dof": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/role"
+          }
+        },
+        "state": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "action_spaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/space"
+          }
+        },
+        "pose_frames": {
+          "type": "object",
+          "required": ["left", "right"],
+          "properties": {"left": {"type": "string", "minLength": 1}, "right": {"type": "string", "minLength": 1}},
+          "additionalProperties": false
+        },
+        "image_encodings": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "raw",
+              "jpeg"
+            ]
+          }
+        },
+        "field_dims": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "gripper"
+            ]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "action_fields": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gripper",
+              "base_pose"
+            ]
+          }
+        },
+        "sensors": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "$ref": "#/$defs/name"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "description": "Optional: sensor name -> channel -> shape the robot can send."
+        }
+      }
+    },
+    "ready": {
+      "type": "object",
+      "required": [
+        "type",
+        "session_id"
+      ],
+      "properties": {
+        "type": {
+          "const": "ready"
+        },
+        "session_id": {
+          "type": "string"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "type",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "stop": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "stop"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "control": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "model"],
+          "properties": {
+            "type": {"const": "model_select"},
+            "model": {"type": "string", "minLength": 1}
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "reset"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "success"
+          ],
+          "properties": {
+            "type": {
+              "const": "episode_result"
+            },
+            "success": {
+              "type": "boolean"
+            },
+            "task_id": {
+              "type": "string",
+              "description": "Optional: the orchestrator task this episode belongs to."
+            },
+            "subtask_id": {
+              "type": "string",
+              "description": "Optional: the orchestrator subtask this episode executes."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "ok"
+            }
+          }
+        }
+      ]
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    }
+  }
+}

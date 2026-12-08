@@ -1,0 +1,54 @@
+# Franka FR3 with RoboAPI 0.4.5 (roboapi[franka]), a Modbus gripper and a V4L2 wrist camera.
+#
+# roboapi arms take end-effector pose targets only (get_joints is read-only),
+# so every model served to this robot must use an eef_pose card. Poses are
+# the native flange centre in the arm's base frame, wxyz inside roboapi and
+# xyzw in this driver; frame mapping to a model's task frame belongs to the
+# serving side (the RoboAPI bridge's task_frame step). The adapter enforces
+# its own step/speed caps (cartesian_speed 0.05 m/s by default) on top of
+# joint_limits/max_joint_vel, which are this driver's safety envelope.
+robot_id: fr3-01
+gateway:
+  url: wss://gateway.example.invalid/gateway  # Use your full gateway URL, including its port and path prefix.
+  model: YOUR_FR3_ROUTE                       # Use an authorized FR3 route that provides eef_pose.
+  api_key_env: VLA_MAAS_API_KEY
+driver:
+  kind: roboapi
+  arm: franka                            # roboapi built-in arm adapter
+  gripper: modbus                        # roboapi built-in Robotiq (RS-485) gripper
+  arm_config:
+    host: fr3-cabinet.example.invalid     # Enter the cabinet's Shop Floor address from Franka Desk.
+    robot_model: fr3
+    desk_user: YOUR_DESK_USER             # Enter your local Franka Desk username.
+    desk_password_file: ~/.config/roboapi/desk-password  # Path to your local password file.
+  gripper_config:
+    port: /dev/serial/by-id/YOUR_GRIPPER  # Select the RS-485 adapter from ls /dev/serial/by-id/.
+    rate_hz: 30.0
+  embodiment: fr3
+  # Before taking control, copy the installed tool assembly's values from the
+  # RoboAPI wizard's config.yaml (tool section). Replace null with a mapping:
+  #   mass_kg: measured mass in kg
+  #   com_flange_m: [x, y, z] in metres relative to the flange
+  #   inertia_kg_m2: 3 x 3 inertia matrix in kg·m²
+  tool_load: null
+  dof: 7
+  joint_limits: [[-2.7437, 2.7437], [-1.7837, 1.7837], [-2.9007, 2.9007],
+                 [-3.0718, -0.1518], [-2.8064, 2.8064], [-0.0175, 3.7525], [-3.0718, 0.1518]]
+  max_joint_vel: [2.0, 2.0, 2.0, 2.0, 2.5, 2.5, 2.5]
+  native_hz: 1000
+  # To set Home, guide your arm to its intended home pose. With this template's
+  # arm_config filled in, run python tools/read_pose7.py and copy the "driver xyzw"
+  # output here as [x, y, z, qx, qy, qz, qw] (metres, native base frame).
+  home_pose: null
+  home_gripper: null                     # Optional gripper opening after homing, normalized to [0, 1].
+cameras:                                 # keys are protocol roles, not model camera names
+  wrist:
+    kind: roboapi
+    camera: v4l2                         # roboapi built-in camera adapter
+    config:
+      device: /dev/v4l/by-id/YOUR_WRIST_CAMERA  # Select the wrist video device from ls /dev/v4l/by-id/.
+safety:
+  start_mode: dry_run
+  max_eef_step_m: 0.05                   # Maximum translation per tick in live mode, in metres.
+  max_violations: 50                     # Stop after this many consecutive violations.
+  stale_ms: 300

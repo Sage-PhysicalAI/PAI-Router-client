@@ -1,0 +1,16 @@
+Complete exactly three pick-and-place subtasks in the following order.
+
+Identify the translucent white square tray containing a capped bottle of yellow liquid, the electronic scale, and the single loose gray stone lying directly on the tabletop outside all containers. Locate these objects from the current camera images.
+
+Subtask s1:
+Pick up the capped bottle containing yellow liquid from inside the translucent white square tray. Move the bottle leftward and place it upright on the empty tabletop to the LEFT of the tray, as seen in the head-camera image. Release the bottle there, fully outside the tray. Leave the tray empty.
+
+Subtask s2:
+After the bottle has been removed, pick up the empty translucent white square tray by its raised rim. Lift the entire tray clear of the table, place it flat and centered on the scale's weighing platform, and release it.
+
+Subtask s3:
+After the tray is resting on the scale, pick up the single loose gray stone lying directly on the tabletop outside all containers. Place the stone inside that same tray on the scale, and release it.
+
+Keep the bottle standing on the tabletop during subtasks s2 and s3. Keep the electronic scale stationary. Keep the tray on the scale throughout subtask s3.
+
+Plan exactly three subtasks with IDs s1, s2, and s3. Preserve the s1 goal text and its LEFT-of-the-tray destination exactly. The s1 goal concerns only the bottle, tray, and empty tabletop; keep the later scale-placement goals within s2 and s3. Each subtask goal must retain the target object's visual description and its destination. Keep reaching, grasping, lifting, transporting, placing, and releasing within their respective pick-and-place subtasks.

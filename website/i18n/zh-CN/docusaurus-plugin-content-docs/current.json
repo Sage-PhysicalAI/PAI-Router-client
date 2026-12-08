@@ -1,0 +1,10 @@
+{
+  "sidebar.apiSidebar.category.Use the Baigong platform": {"message": "使用 Baigong 平台"},
+  "sidebar.apiSidebar.category.Get started": {"message": "开始使用"},
+  "sidebar.apiSidebar.category.Models": {"message": "模型"},
+  "sidebar.apiSidebar.category.Integration guides": {"message": "接入指南"},
+  "sidebar.apiSidebar.category.Python SDK": {"message": "Python SDK"},
+  "sidebar.apiSidebar.category.API reference": {"message": "API 参考"},
+  "sidebar.apiSidebar.category.Examples": {"message": "示例"},
+  "sidebar.apiSidebar.category.Help": {"message": "帮助"}
+}

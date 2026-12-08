@@ -1,0 +1,6 @@
+{
+  "title": {"message": "MaaS"},
+  "item.label.Documentation": {"message": "文档"},
+  "item.label.Models": {"message": "模型"},
+  "item.label.API reference": {"message": "API 参考"}
+}

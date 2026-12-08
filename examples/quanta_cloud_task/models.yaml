@@ -1,0 +1,4 @@
+# Replace these with routes authorized for your MaaS tenant key.
+models:
+  DREAM_MODEL_ROUTE: dream.yaml
+  XR_MODEL_ROUTE: xr.yaml

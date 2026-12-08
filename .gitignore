@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.env
+.venv
+.venv-*/
+venv/
+# per-robot key files written next to the robot yaml
+*.env
+logs/
+.idea/
+.vscode/
+.DS_Store
+
+
+# Documentation website
+node_modules/
+.docusaurus/
+.cache/
+playwright-report/
+test-results/
+.superpowers/

@@ -1,0 +1,53 @@
+# Quanta X1 Pro -> MaaS -> Wall-X, native dual end poses in left/right arm-neutral frames.
+# A separate example; it does not alter the existing joint-space robot config.
+# `check` and `dry_run` only read ROS pose/joint feedback and camera streams.
+robot_id: quanta-x1pro-01
+gateway:
+  url: wss://gateway.example.invalid/gateway  # Replace with the full gateway URL, including its port and path prefix.
+  model: wallx_quanta_x1_pro_eef
+  api_key_file: ~/.config/maas/quanta-wallx.key
+driver:
+  kind: quanta_x1_pro_eef
+  sdk_address: 127.0.0.1:50051
+  container: ex001-robot_client-1
+  motion_enabled: false
+  native_home: false
+  home_pose_file: ~/.config/maas/quanta-eef-home.json  # robotctl record-home saves the operator-selected pose
+  home_speed_m_s: 0.02
+  home_rotation_speed_rad_s: 0.10
+  home_position_tolerance_m: 0.005
+  home_settle_s: 0.5
+  startup_lift_m: null  # Optional lift height in metres; task workers omit it.
+  startup_lift_speed_m_s: 0.02
+  keep_enabled_on_exit: false
+  gripper_range: [0.0, 1.526]  # G gripper ROS joint range from the URDF; vendor Wall-X client uses this raw span
+  sdk_gripper_range: [0.0, 1.526]  # G Wall-X raw span sent directly to SDK, within its documented 0..1.89 limit
+  max_gripper_step: 0.05  # normalized per policy row, driver backstop
+  command_hz: 200
+  max_feedback_age_s: 0.3
+  state_dir: results/quanta-eef-readonly
+cameras:
+  front: {kind: quanta, stream: head}
+  wrist_left: {kind: quanta, stream: left_wrist}
+  wrist_right: {kind: quanta, stream: right_wrist}
+calibration:
+  gripper: {raw_range: [0.0, 1.526], invert: false}
+control:
+  control_hz: 28.57142857142857  # match the verified Desktop sync client: 7 * 5 ms per row
+  execute_steps: null  # consume the entire action chunk before observing again
+  prefetch_threshold: 0
+  in_flight: 1
+  chunk_clock: commands  # synchronous: consume the complete chunk, then wait without aging the next chunk
+  retime_bimanual_eef: true  # preserve original targets by inserting slower intermediate rows
+  ramp_s: 0
+  smoothing: 1.0
+  jpeg_quality: 95
+safety:
+  start_mode: dry_run
+  max_eef_step_m: 0.005
+  max_eef_angle_rad: 0.05
+  max_gripper_step_normalized: 0.05
+  slow_scale: 0.2
+  max_violations: 5
+  stop_on_rate_limit: false  # count pose/gripper speed clamps, still stop on hard workspace limits
+  stale_ms: 300

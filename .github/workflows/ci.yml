@@ -1,0 +1,16 @@
+name: client
+
+# CPU checks of the protocol and robot client. Installs nothing but the two
+# packages, so a server-side dependency sneaking in fails here.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  client:
+    uses: PJ-EAI/MaaS-client/.github/workflows/ci-jobs.yml@2c0aafb5d4615aebebdacbc5de8db80494c5041e

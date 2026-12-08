@@ -1,0 +1,35 @@
+# Replace the gateway, route and robot ID consistently in all profiles/map.
+robot_id: quanta-example-01
+gateway:
+  url: https://YOUR_GATEWAY
+  model: XR_MODEL_ROUTE
+  api_key_env: QUANTA_TASK_API_KEY
+  request_timeout_s: 60
+driver:
+  kind: quanta_x1_pro_eef
+  sdk_address: 127.0.0.1:50051
+  container: ex001-robot_client-1
+  motion_enabled: false
+  native_home: false
+  keep_enabled_on_exit: true
+  heartbeat_state_file: ~/.cache/vla-maas/quanta-cloud-task/heartbeat.json
+  state_dir: ~/.cache/vla-maas/quanta-cloud-task/startup
+  startup_lift_m: 0.40
+  startup_lift_speed_m_s: 0.02
+  gripper_range: [0.0, 1.526]
+  sdk_gripper_range: [0.0, 1.526]
+  max_gripper_step: 0.05
+  command_hz: 200
+  max_feedback_age_s: 0.3
+cameras:
+  front: {kind: quanta, stream: head}
+  wrist_left: {kind: quanta, stream: left_wrist}
+  wrist_right: {kind: quanta, stream: right_wrist}
+calibration:
+  gripper: {raw_range: [0.0, 1.526], invert: false}
+control:
+  control_hz: 28.57142857142857
+  jpeg_quality: 95
+safety:
+  start_mode: dry_run
+  stale_ms: 300

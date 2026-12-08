@@ -1,0 +1,6 @@
+{
+  "link.item.label.Get started": {"message": "开始使用"},
+  "link.item.label.Python SDK": {"message": "Python SDK"},
+  "link.item.label.API reference": {"message": "API 参考"},
+  "copyright": {"message": "MaaS · 机器人策略推理 API"}
+}

@@ -1,0 +1,54 @@
+# X Square Robot (自变量) Quanta X1 Pro (量子一号 Pro): both arms, base / lift / head held still.
+# Runs on the robot's own host, next to the vendor containers ex001-sdk_server-1
+# (SDK on 127.0.0.1:50051) and ex001-robot_client-1 (ROS 2). Install:
+#   pip install ./packages/vla-maas-protocol "./packages/vla-maas-robot[quanta]"
+# First run: robotctl check (read-only), then run in dry_run (the default). Only
+# after the TCP, gripper range and home pose were checked on the robot, set
+# motion_enabled: true, `robotctl home`, and run --mode slow with the e-stop at hand.
+robot_id: quanta-x1pro-01
+gateway:
+  url: wss://gw.baigong.shlab.org.cn
+  model: dream1_quanta_x1_pro      # Dream-1 via the gateway's DreamLabs bridge (IK on the bridge)
+  api_key_env: VLA_MAAS_API_KEY    # this robot's own MaaS key; the Dream key stays on the bridge
+driver:
+  kind: quanta_x1_pro              # 12 joints (left 6, right 6), two gripper channels [left, right]
+  dream_api_compat: true           # only this Dream API profile uses the reference execution policy
+  max_ee_speed_m_s: 0.3            # TCP translation cap on each arm, after IK and joint limits
+  sdk_address: 127.0.0.1:50051
+  # descriptor: /path/to/sdk_descriptor.pb   # only if the SDK has gRPC reflection off
+  container: ex001-robot_client-1
+  motion_enabled: false            # read-only until the physical checks above are done
+  native_home: true                # manufacturer mode 9: arms + grippers to factory zero
+  keep_enabled_on_exit: true       # an exit heartbeat keeps the arms enabled and holding after robotctl exits
+  gripper_binary:                  # hysteresis before the gripper write: close <= 0.35, open >= 0.8 held 0.5 s
+    close_threshold: 0.35
+    open_threshold: 0.8
+    open_debounce_s: 0.5
+  max_gripper_step: 0.05           # binary target -> per-row normalized limit -> writer interpolation
+  command_hz: 200                  # writer interpolation between the model's 20 Hz targets
+  max_feedback_age_s: 0.3
+cameras:
+  front: {kind: quanta, stream: head}                                  # 1280x720
+  wrist_left: {kind: quanta, stream: left_wrist, crop: [360, 640]}     # 640x480 -> 16:9, as the Dream policies saw
+  wrist_right: {kind: quanta, stream: right_wrist, crop: [360, 640]}
+calibration:
+  gripper: {raw_range: [0.0, 1.526], invert: false}   # gripper joint rad (URDF range) -> protocol 0..1
+control:
+  control_hz: 20                   # Dream-1's row rate
+  refill_policy: adaptive          # Dream CLI: 5-sample median, native 30-row execution target
+  execution_horizon: 30
+  sync_above_ms: 900
+  chunk_clock: commands            # waiting for a refill does not advance the executed trajectory
+  blend: none                      # the Dream bridge performs its own seam join
+  send_execution: true             # last sent joint target anchors the bridge's takeover
+  ramp_s: 3.0
+  ramp_max_rad_s: 0.5
+  jpeg_quality: 85
+safety:
+  start_mode: dry_run
+  joint_margin_rad: 0.0            # factory zero lies on joints 2/3's actual limits
+  max_joint_step_rad: 0.05         # 1 rad/s at 20 Hz
+  stop_on_rate_limit: false        # speed clipping shapes the trajectory; hardware limits still stop
+  slow_scale: 0.3
+  max_violations: 5
+  stale_ms: 300

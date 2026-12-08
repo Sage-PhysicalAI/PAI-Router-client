@@ -1,0 +1,49 @@
+robot_id: quanta-example-01
+gateway:
+  url: https://YOUR_GATEWAY
+  model: XR_MODEL_ROUTE
+  api_key_env: QUANTA_TASK_API_KEY
+  request_timeout_s: 60
+driver:
+  kind: quanta_x1_pro_eef
+  sdk_address: 127.0.0.1:50051
+  container: ex001-robot_client-1
+  motion_enabled: false
+  native_home: false
+  keep_enabled_on_exit: true
+  heartbeat_state_file: ~/.cache/vla-maas/quanta-cloud-task/heartbeat.json
+  state_dir: ~/.cache/vla-maas/quanta-cloud-task/xr
+  # No startup_lift_m: preparation belongs to the startup profile only.
+  gripper_range: [0.0, 1.526]
+  sdk_gripper_range: [0.0, 1.526]
+  max_gripper_step: 0.05
+  command_hz: 200
+  max_feedback_age_s: 0.3
+cameras:
+  front: {kind: quanta, stream: head}
+  wrist_left: {kind: quanta, stream: left_wrist}
+  wrist_right: {kind: quanta, stream: right_wrist}
+calibration:
+  gripper: {raw_range: [0.0, 1.526], invert: false}
+control:
+  control_hz: 28.57142857142857
+  execute_steps: null
+  jpeg_quality: 95
+  refill_policy: threshold
+  prefetch_threshold: 0
+  in_flight: 1
+  chunk_clock: commands
+  retime_bimanual_eef: true
+  blend: none
+  ramp_s: 0
+  smoothing: 1.0
+  trace_file: results/quanta-cloud-task/xr-trace.jsonl
+safety:
+  start_mode: dry_run
+  max_eef_step_m: 0.005
+  max_eef_angle_rad: 0.05
+  max_gripper_step_normalized: 0.05
+  slow_scale: 0.2
+  max_violations: 5
+  stop_on_rate_limit: false
+  stale_ms: 300

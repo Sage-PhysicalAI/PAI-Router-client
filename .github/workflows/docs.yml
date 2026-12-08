@@ -1,0 +1,17 @@
+name: docs
+
+# Builds the Docusaurus site; a broken link, anchor or sidebar entry fails the build.
+on:
+  pull_request:
+    paths: ["docs/**", "website/**", "Makefile", ".github/workflows/docs.yml", ".github/workflows/docs-jobs.yml"]
+  push:
+    branches: [main]
+    paths: ["docs/**", "website/**", "Makefile", ".github/workflows/docs.yml", ".github/workflows/docs-jobs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: PJ-EAI/MaaS-client/.github/workflows/docs-jobs.yml@2c0aafb5d4615aebebdacbc5de8db80494c5041e

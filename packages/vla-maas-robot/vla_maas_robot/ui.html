@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>机器人控制台</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1d1d1b; --quiet: #6b6b66; --rule: #e4e4df; --hover: #f0f0ec;
+    --accent: #2f6fdb; --accent2: #d9822b; --good: #2e8b57; --bad: #c0392b; --idle: #8a8a84;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --card: #20201e; --ink: #ecece8; --quiet: #a3a39c; --rule: #33332f; --hover: #2a2a27;
+            --accent: #6b9cf0; --accent2: #f0a35e; --good: #5cc28a; --bad: #e57368; --idle: #8f8f88; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 10px; display: flex; gap: 8px; align-items: center; }
+  h2 .n { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center;
+          background: var(--hover); color: var(--quiet); font-size: 12px; }
+  section.done h2 .n { background: var(--good); color: #fff; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; min-width: 0; }
+  input, select, button, textarea { font: inherit; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px;
+          background: var(--card); color: var(--ink); }
+  button { cursor: pointer; } button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { border-color: var(--bad); color: var(--bad); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row > input[type=text], .row > input[type=password], .row > input:not([type]) { flex: 1 1 200px; min-width: 0; }
+  .note { color: var(--quiet); font-size: 12px; }
+  .ok { color: var(--good); } .warn { color: var(--bad); } .mid { color: var(--accent2); }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+  .choice { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; cursor: pointer; background: var(--card); }
+  .choice:hover { background: var(--hover); }
+  .choice.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .choice .t { font-weight: 600; }
+  .table-wrap { overflow-x: auto; margin-top: 10px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  th { color: var(--quiet); font-weight: 500; font-size: 12px; }
+  code { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .contract { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .contract > div { border: 1px solid var(--rule); border-radius: 8px; padding: 10px; }
+  .contract h4 { margin: 0 0 6px; font-size: 13px; }
+  .contract ul, ul.plain { margin: 0; padding-left: 18px; font-size: 13px; }
+  pre { margin: 10px 0 0; padding: 10px; background: var(--hover); border-radius: 8px; overflow-x: auto; font-size: 12px; max-height: 320px; }
+  #log { height: 240px; overflow-y: auto; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+         background: var(--hover); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; }
+  .pill { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; border: 1px solid currentColor; }
+  @media (max-width: 760px) { .contract { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>机器人控制台 <span class="note">robotctl ui</span></h1>
+    <div class="note" id="where">本机运行，只在这台电脑上可见。</div>
+  </div>
+
+  <section class="card" id="s1">
+    <h2><span class="n">1</span>连接网关</h2>
+    <div class="row">
+      <input id="gw-url" placeholder="ws://网关地址:9000">
+      <input id="gw-key" type="password" placeholder="这台机器人的 API Key（已设置时可留空）" autocomplete="off">
+      <button class="primary" id="gw-go">连接</button>
+    </div>
+    <label class="note"><input type="checkbox" id="gw-remember" checked> 记住输入的 key（同 robotctl login，存到本机 credentials 文件，仅本用户可读）</label>
+    <div class="note" id="gw-who" style="margin-top:6px"></div>
+    <div class="note" id="gw-out" style="margin-top:6px"></div>
+  </section>
+
+  <section class="card" id="s2">
+    <h2><span class="n">2</span>识别机械臂和相机</h2>
+    <div class="row"><button class="primary" id="det-go">检测</button>
+      <span class="note">只读取 /sys 和 /dev，不会让机械臂动。识别结果要在第 5 步自检里由驱动确认。</span></div>
+    <div class="choices" id="arms"></div>
+    <div id="sdk" style="margin-top:10px"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>视角</th><th>类型</th><th>名称</th><th>设备</th></tr></thead>
+      <tbody id="cams"><tr><td colspan="4" class="note">点「检测」查找相机。相机数量不固定，有几个就列几个。</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="card" id="s3">
+    <h2><span class="n">3</span>选择模型</h2>
+    <div class="note" id="m-hint">先完成第 1、2 步，这里只列出这个机型能用的模型。</div>
+    <div class="choices" id="models"></div>
+    <div id="contract"></div>
+  </section>
+
+  <section class="card" id="s4">
+    <h2><span class="n">4</span>写入机器人配置</h2>
+    <div class="row">
+      <input id="p-id" placeholder="robot_id，例如 arx-01">
+      <input id="p-path" placeholder="保存路径，例如 robots/arx-01.yaml">
+      <label class="note"><input type="checkbox" id="p-over"> 覆盖已有文件</label>
+      <button class="primary" id="p-go">保存</button>
+    </div>
+    <div class="note" style="margin-top:6px">配置总是从 dry_run 开始。上 live 前要在真机上确认关节限位、夹爪量程和工作空间。</div>
+    <div id="p-out"></div>
+  </section>
+
+  <section class="card" id="s5">
+    <h2><span class="n">5</span>自检</h2>
+    <div class="row"><button class="primary" id="c-go">运行自检</button>
+      <span class="note">连接驱动、读一次状态、每个相机取一帧、和网关握手。不会让机械臂动。</span></div>
+    <div id="c-out"></div>
+  </section>
+
+  <section class="card" id="s6">
+    <h2><span class="n">6</span>运行</h2>
+    <div class="row">
+      <input id="r-instr" placeholder="指令，例如 pick up the red cube">
+      <select id="r-mode"><option value="dry_run">dry_run（只算不动）</option><option value="slow">slow（减速运动）</option></select>
+      <label class="note">回合 <input id="r-eps" type="number" min="1" value="1" style="width:64px"></label>
+      <label class="note">步数上限 <input id="r-steps" type="number" min="1" value="600" style="width:80px"></label>
+      <button class="primary" id="r-go">开始</button>
+      <button class="danger" id="r-stop">停止</button>
+      <span id="r-state" class="pill">空闲</span>
+    </div>
+    <div class="note" style="margin-top:6px">控制台只允许 dry_run 和 slow。live 请在终端用 <code>robotctl run --mode live</code>。停止会让机械臂原地保持，它不是急停，硬件急停必须在手边。</div>
+  </section>
+
+  <section class="card">
+    <h2>日志</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const TOKEN = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+const ROLES = ['front', 'top', 'left', 'right', 'wrist', 'wrist_left', 'wrist_right'];
+const CONF = { likely: ['很可能', 'ok'], possible: ['可能', 'mid'] };
+const FIELD_ZH = { joint_pos: '关节角', joint_vel: '关节速度', eef_pose: '末端位姿', gripper: '夹爪' };
+const ui = { state: null, det: null, arm: null, cams: [], models: [], model: null, since: 0 };
+
+async function api(path, body) {
+  const opts = { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Token': TOKEN, 'Content-Type': 'application/json' } };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  return data;
+}
+const done = (id, yes = true) => $(id).classList.toggle('done', yes);
+const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } };
+
+// 1. gateway
+const KEY_FROM = { typed: '在本页输入', robot_file: '机器人 YAML 的 gateway.api_key', key_file: '机器人 YAML 的 gateway.api_key_file', login: 'robotctl login 保存的 key' };
+function showKey(source, me) {
+  if (!source) { $('gw-who').textContent = ''; return; }
+  const from = source.startsWith('env:') ? `环境变量 ${source.slice(4)}` : (KEY_FROM[source] || source);
+  const who = !me ? '' : me.kind === 'tenant'
+    ? `租户 ${me.tenant} · key ${me.key_id}${me.robot_id ? ' · 绑定 ' + me.robot_id : ''}`
+    : me.kind === 'robot' ? `网关配置里的机器人 key（${me.robot_id || ''}）` : me.kind === 'operator' ? '运维 key（operator）' : me.kind;
+  $('gw-who').innerHTML = `当前使用的 key：${esc(who || '（网关未提供 whoami）')}，来源：${esc(from)}`
+    + (me && me.kind !== 'tenant' ? ' <span class="mid">（不是控制台签发的租户 key；要换就在上面输入）</span>' : '');
+}
+$('gw-go').onclick = () => busy($('gw-go'), async () => {
+  try {
+    const r = await api('/api/gateway', { url: $('gw-url').value, key: $('gw-key').value, remember: $('gw-remember').checked, embodiment: embodiment() });
+    $('gw-out').innerHTML = `<span class="ok">已连接。</span>${r.models.length} 个模型对这把 key 可见。` + (r.saved ? ` key 已保存到 ${esc(r.saved)}。` : '');
+    $('gw-key').value = ''; $('gw-key').placeholder = '已有 key；要换一把就在这里输入';
+    showKey(r.key_source, r.identity);
+    done('s1'); ui.models = r.models; renderModels();
+  } catch (e) { $('gw-out').innerHTML = `<span class="warn">${esc(e.message)}</span>`; done('s1', false); }
+});
+
+// 2. detection
+$('det-go').onclick = () => busy($('det-go'), async () => {
+  ui.det = await api('/api/detect', {});
+  const best = ui.det.arms.find(a => a.confidence === 'likely') || ui.det.arms[0];
+  ui.arm = ui.arm && ui.det.arms.some(a => a.driver === ui.arm.driver) ? ui.det.arms.find(a => a.driver === ui.arm.driver) : best;
+  ui.cams = ui.det.cameras.map(c => ({ ...c }));
+  renderDetect(); done('s2'); await refreshModels();
+});
+
+function embodiment() { return ui.arm ? (ui.state?.drivers[ui.arm.driver]?.embodiment || ui.arm.driver) : null; }
+
+function renderDetect() {
+  const drivers = ui.state?.drivers || {};
+  $('arms').innerHTML = ui.det.arms.map(a => {
+    const [label, cls] = CONF[a.confidence] || [a.confidence, ''];
+    return `<div class="choice ${ui.arm?.driver === a.driver ? 'sel' : ''}" data-d="${esc(a.driver)}">
+      <div class="t">${esc(drivers[a.driver]?.display_name || a.driver)} <span class="${cls} note">${label}</span></div>
+      <div class="note">${a.evidence.map(esc).join('<br>')}</div></div>`;
+  }).join('');
+  $('arms').querySelectorAll('.choice').forEach(el => el.onclick = async () => {
+    ui.arm = ui.det.arms.find(a => a.driver === el.dataset.d); renderDetect(); await refreshModels();
+  });
+  const st = ui.det.sdks[ui.arm.driver];
+  $('sdk').innerHTML = st.ready
+    ? `<div class="ok">驱动 <code>${esc(ui.arm.driver)}</code> 的 SDK 已就绪。</div>`
+    : `<div class="warn">驱动 <code>${esc(ui.arm.driver)}</code> 的 SDK 还没就绪：${st.problems.map(esc).join('；')}</div>
+       ${st.install ? `<div class="row" style="margin-top:6px"><code>${esc(st.install.map(a => /[^\w@%+=:,./-]/.test(a) ? `'${a}'` : a).join(' '))}</code><button id="sdk-go">安装</button></div>` : ''}
+       ${st.system.length ? `<div class="note" style="margin-top:6px">需要手动完成：</div><ul class="plain">${st.system.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}`;
+  if ($('sdk-go')) $('sdk-go').onclick = () => busy($('sdk-go'), async () => {
+    if (!confirm(`在这台电脑上运行 pip 安装 ${ui.arm.driver} 的 SDK？`)) return;
+    const r = await api('/api/sdk/install', { driver: ui.arm.driver });
+    ui.det.sdks[ui.arm.driver] = r.status; renderDetect();
+  });
+  const camSdk = Object.values(ui.det.camera_sdks || {}).filter(c => !c.ready);
+  $('cams').innerHTML = ui.cams.length ? ui.cams.map((c, i) => `<tr>
+      <td><select data-i="${i}"><option value="">不使用</option>${ROLES.map(r => `<option ${r === c.role ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+      <td>${esc(c.kind)}</td><td>${esc(c.name)}</td><td><code>${esc(c.settings.device || c.settings.serial || '')}</code></td></tr>`).join('')
+    : `<tr><td colspan="4" class="note">没找到相机。保存时会用两个 mock 相机，方便先跑通链路。</td></tr>`;
+  if (camSdk.length) $('cams').insertAdjacentHTML('beforeend', `<tr><td colspan="4" class="warn">相机库缺失：${camSdk.map(c => esc(c.install.join(' '))).join('；')}</td></tr>`);
+  $('cams').querySelectorAll('select').forEach(sel => sel.onchange = () => {
+    const role = sel.value || null;
+    ui.cams.forEach((c, j) => { if (role && c.role === role && j !== Number(sel.dataset.i)) c.role = null; });
+    ui.cams[Number(sel.dataset.i)].role = role; renderDetect(); renderContract();
+  });
+}
+const camRoles = () => Object.keys(camConfig());  // no camera found: the two mock cameras camConfig falls back to
+function camConfig() {
+  const used = ui.cams.filter(c => c.role);
+  if (!used.length) return { front: { kind: 'mock' }, wrist: { kind: 'mock', seed: 1 } };
+  return Object.fromEntries(used.map(c => [c.role, { kind: c.kind, ...c.settings }]));
+}
+
+// 3. models
+async function refreshModels() {
+  if (!ui.state?.gateway || !ui.arm) return;
+  try { ui.models = (await api('/api/gateway', { url: ui.state.gateway, embodiment: embodiment() })).models; renderModels(); }
+  catch (e) { $('m-hint').innerHTML = `<span class="warn">${esc(e.message)}</span>`; }
+}
+function renderModels() {
+  if (!ui.arm) return;
+  $('m-hint').textContent = ui.models.length ? `机型 ${embodiment()} 可用、且带模型卡（/act）的模型：` : `网关上没有 ${embodiment()} 能用、且带模型卡（/act）的模型（或这把 key 没有权限）。`;
+  $('models').innerHTML = ui.models.map(m => `<div class="choice ${ui.model?.id === m.id ? 'sel' : ''}" data-m="${esc(m.id)}">
+      <div class="t">${esc(m.display_name || m.id)}</div><div class="note"><code>${esc(m.id)}</code> · ${esc(m.revision)}${m.card ? ` · 卡片 ${esc(m.card)}` : ''}</div></div>`).join('');
+  $('models').querySelectorAll('.choice').forEach(el => el.onclick = async () => {
+    try { ui.model = await api('/api/model', { model: el.dataset.m, embodiment: embodiment(), camera_roles: camRoles() }); }
+    catch (e) { $('contract').innerHTML = `<div class="warn">${esc(e.message)}</div>`; return; }
+    renderModels(); renderContract(); done('s3');
+  });
+}
+function seg(s) {
+  const f = `${FIELD_ZH[s.field] || s.field} <code>${esc(s.field)}</code>`;
+  if (s.mode !== 'delta') return `${f}：绝对值`;
+  const ref = s.delta_ref === 'previous_row' ? '相对上一步累积' : '相对观测状态';
+  const frames = s.field === 'eef_pose' ? `，旋转按${s.rotation_compose === 'tool' ? '工具' : '基座'}坐标系，平移在${s.translation_frame === 'tool' ? '工具' : '基座'}坐标系` : '';
+  return `${f}：增量，${ref}${frames}`;
+}
+function renderContract() {
+  const m = ui.model; if (!m) return;
+  const req = m.requires || { images: {}, state: [] }, prov = m.provides || {};
+  const match = { missing: Object.keys(req.images).filter(r => !camRoles().includes(r)), unused: camRoles().filter(r => !(r in req.images)) };
+  $('contract').innerHTML = `<div class="contract">
+    <div><h4>这台机器人发送</h4><ul>${Object.entries(req.images).map(([r, hw]) => `<li>相机 <code>${esc(r)}</code> ${hw[0]}×${hw[1]}</li>`).join('')}
+      ${req.state.map(f => `<li>${FIELD_ZH[f] || f} <code>${esc(f)}</code></li>`).join('')}</ul></div>
+    <div><h4>网关换算</h4><ul>${(m.native?.action || []).map(s => `<li>${seg(s)}</li>`).join('') || '<li>这个路由没有模型卡，换算细节看网关配置</li>'}</ul></div>
+    <div><h4>这台机器人收到</h4><ul><li>${esc(prov.space)}，绝对目标</li><li>${prov.horizon} 步一块，${prov.control_hz} Hz</li></ul></div>
+  </div>
+  <div style="margin-top:8px">${match.missing.length ? `<span class="warn">缺少相机视角 ${match.missing.map(esc).join(', ')}，在第 2 步把对应相机设成这个视角。</span>` : '<span class="ok">相机视角满足模型要求。</span>'}
+  ${match.unused.length ? `<span class="note">（${match.unused.map(esc).join(', ')} 不会被这个模型使用）</span>` : ''}</div>`;
+}
+
+// 4. profile
+$('p-go').onclick = () => busy($('p-go'), async () => {
+  if (!ui.arm) { $('p-out').innerHTML = '<div class="warn">先在第 2 步检测并选择机械臂。</div>'; return; }
+  try {
+    const r = await api('/api/profile', {
+      robot_id: $('p-id').value || `${ui.arm.driver}-01`, path: $('p-path').value || undefined, overwrite: $('p-over').checked,
+      driver: ui.arm.driver, driver_settings: ui.arm.settings, cameras: camConfig(),
+      gateway: ui.state?.gateway, model: ui.model?.id,
+    });
+    $('p-out').innerHTML = `<div class="ok" style="margin-top:8px">已写入 <code>${esc(r.path)}</code></div><pre>${esc(r.text)}</pre>`;
+    done('s4'); await poll();
+  } catch (e) { $('p-out').innerHTML = `<div class="warn" style="margin-top:8px">${esc(e.message)}</div>`; }
+});
+
+// 5. check
+$('c-go').onclick = () => busy($('c-go'), async () => {
+  $('c-out').innerHTML = '<div class="note" style="margin-top:8px">自检中…</div>';
+  try {
+    const r = await api('/api/check', {});
+    $('c-out').innerHTML = `<div class="${r.ok ? 'ok' : 'warn'}" style="margin-top:8px">${r.ok ? '自检通过，可以先用 dry_run 运行。' : '自检没通过，看下面的输出。'}</div><pre>${esc(r.lines.join('\n'))}</pre>`;
+    done('s5', r.ok);
+  } catch (e) { $('c-out').innerHTML = `<div class="warn" style="margin-top:8px">${esc(e.message)}</div>`; }
+});
+
+// 6. run
+$('r-go').onclick = () => busy($('r-go'), async () => {
+  const mode = $('r-mode').value;
+  let confirmText;
+  if (mode !== 'dry_run') {
+    confirmText = prompt('slow 模式会让机械臂运动。清空工作空间、手放在急停上，然后输入 yes 确认：');
+    if ((confirmText || '').trim().toLowerCase() !== 'yes') return;
+  }
+  try {
+    await api('/api/run', { instruction: $('r-instr').value, mode, episodes: Number($('r-eps').value), max_steps: Number($('r-steps').value), confirm: confirmText?.trim().toLowerCase() });
+  } catch (e) { alert(e.message); }
+  await poll();
+});
+$('r-stop').onclick = () => api('/api/stop', {}).then(poll);
+
+// state and log
+async function poll() {
+  try {
+    const s = await api(`/api/state?since=${ui.since}`);
+    const first = !ui.state;
+    ui.state = s;
+    if (first) {
+      if (s.gateway) { $('gw-url').value = s.gateway; }
+      if (s.key_set) $('gw-key').placeholder = '已有 key；要换一把就在这里输入';
+      showKey(s.key_source, s.identity);
+      if (s.robot_path) { $('p-path').value = s.robot_path; $('where').textContent = `机器人配置：${s.robot_path}`; }
+      if (s.profile?.robot_id) $('p-id').value = s.profile.robot_id;
+    }
+    const log = $('log');
+    for (const e of s.log) {
+      log.insertAdjacentText('beforeend', `${new Date(e.t * 1000).toLocaleTimeString()}  ${e.line}\n`);
+      ui.since = e.n;
+    }
+    if (s.log.length) log.scrollTop = log.scrollHeight;
+    const running = s.run.state === 'running';
+    $('r-state').textContent = running ? `运行中 · ${s.run.mode}` : '空闲';
+    $('r-state').className = `pill ${running ? 'ok' : 'note'}`;
+    $('r-go').disabled = running; $('c-go').disabled = running;
+  } catch (e) {
+    $('where').innerHTML = `<span class="warn">${esc(e.message)}。请用启动时终端里打印的完整地址打开（含 #token=…）。</span>`;
+  }
+}
+poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

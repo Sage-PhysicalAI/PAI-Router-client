@@ -1,0 +1,37 @@
+{
+  "name": "maas-client-docs",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "docusaurus start --host 127.0.0.1",
+    "start:zh": "docusaurus start --host 127.0.0.1 --locale zh-CN",
+    "build": "docusaurus build",
+    "postbuild": "node scripts/check-build-on-actions.mjs",
+    "serve": "docusaurus serve --host 127.0.0.1",
+    "clear": "docusaurus clear",
+    "typecheck": "tsc --noEmit",
+    "test:browser": "playwright test",
+    "deploy": "docusaurus deploy"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@easyops-cn/docusaurus-search-local": "0.55.0",
+    "@mdx-js/react": "3.1.1",
+    "clsx": "2.1.1",
+    "prism-react-renderer": "2.4.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/tsconfig": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "@playwright/test": "1.56.1",
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}
