@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM-Omni project
 """Setup helpers: SDK table, hardware detection, robot YAML writing and the local console's auth."""
 
+import io
 import json
 import os
 import urllib.error
@@ -9,17 +10,14 @@ import urllib.request
 
 import pytest
 from vla_maas_robot import sdks
-from vla_maas_robot.catalog import http_base
+from vla_maas_robot.catalog import Catalog, CatalogError, http_base
 from vla_maas_robot.config import load_robot_config
-from vla_maas_robot.detect import detect, match_cameras
+from vla_maas_robot.detect import CameraFound, assign_roles, detect, match_cameras
 from vla_maas_robot.driver import DRIVERS
 from vla_maas_robot.profile import make_profile, write_profile
 from vla_maas_robot import robotctl
 from vla_maas_robot.robotctl import main
 from vla_maas_robot.ui import Console, start
-from websockets.datastructures import Headers
-from websockets.exceptions import InvalidStatus
-from websockets.http11 import Response
 
 
 def test_every_driver_has_an_sdk_entry():
@@ -80,13 +78,27 @@ def test_detect(tmp_path):
         (c["kind"], c["role"], c["settings"].get("device") or c["settings"].get("serial")) for c in found["cameras"]
     ]
     # the realsense video node and the camera's metadata node are not separate cameras
-    assert cams == [("realsense", "front", "123456"), ("uvc", "wrist", "/dev/video2"), ("uvc", "top", "/dev/video10")]
+    assert cams == [("realsense", "front", "123456"), ("uvc", "wrist", "/dev/video2"), ("uvc", "extra_1", "/dev/video10")]
     assert match_cameras(["front", "wrist"], ["front", "wrist", "top"]) == {
         "missing": [],
         "unused": ["top"],
         "ok": True,
     }
     assert not match_cameras(["front", "left"], ["front"])["ok"]
+
+
+def test_detect_respects_wrist_sides_and_matching_does_not_infer_aliases():
+    cams = assign_roles([CameraFound("uvc", name, {}) for name in ["Right wrist", "Main", "wrist_left"]])
+    assert [c.role for c in cams] == ["wrist_right", "front", "wrist_left"]
+    duplicates = [CameraFound("uvc", "Left Wrist", {}) for _ in range(3)]
+    assert [c.role for c in assign_roles(duplicates)] == ["wrist_left", "extra_1", "extra_2"]
+    unnamed = [CameraFound("uvc", "HD Webcam", {}) for _ in range(8)]
+    roles = [c.role for c in assign_roles(unnamed)]
+    assert len(set(roles)) == 8 and {"wrist_left", "wrist_right"}.isdisjoint(roles)
+    assert match_cameras(["wrist_left", "front"], ["front", "top", "wrist_left"]) == {
+        "ok": True, "missing": [], "unused": ["top"]
+    }
+    assert match_cameras(["wrist", "front"], ["wrist_left", "top", "right"])["missing"] == ["wrist", "front"]
 
 
 def test_detect_on_an_empty_host(tmp_path):
@@ -115,6 +127,14 @@ def test_profile_round_trip(tmp_path):
     assert not (tmp_path / "bad.yaml").exists() and not (tmp_path / "bad.yaml.tmp").exists()
 
 
+@pytest.mark.parametrize("driver, roles", [("piper", []), ("quanta_x1_pro_mock", ["front", "wrist_left", "wrist_right"])])
+def test_init_only_supplies_automatic_mock_views_for_simulated_arms(tmp_path, driver, roles):
+    out = tmp_path / "arm.yaml"
+    assert main(["init", "--root", str(tmp_path), "--gateway", "ws://127.0.0.1:1",
+                 "--driver", driver, "--out", str(out)]) == 0
+    assert list(load_robot_config(out).cameras) == roles
+
+
 def test_init_and_detect_without_a_gateway(tmp_path, capsys):
     out = tmp_path / "me.yaml"
     assert main(["init", "--root", str(tmp_path), "--gateway", "ws://127.0.0.1:1", "--out", str(out)]) == 0
@@ -127,8 +147,35 @@ def test_init_and_detect_without_a_gateway(tmp_path, capsys):
 
 def test_http_base():
     assert http_base("ws://h:9000/") == "http://h:9000" and http_base("wss://h") == "https://h"
+    assert http_base("wss://h/team/gateway/?unused=1#ignored") == "https://h/team/gateway"
+    assert http_base("http://h:9000/gateway") == "http://h:9000/gateway"
     with pytest.raises(ValueError):
         http_base("ftp://h")
+
+
+def test_catalog_and_cli_preserve_gateway_prefix(monkeypatch):
+    urls = []
+
+    def capture(request, timeout):
+        urls.append(request.full_url)
+        return io.BytesIO(b'{"models": [], "embodiments": []}')
+
+    monkeypatch.setattr(urllib.request, "urlopen", capture)
+    monkeypatch.setattr(robotctl, "_key", lambda args: None)
+    gateway = "wss://example.test/team/gateway/"
+    catalog = Catalog(gateway, None)
+    catalog.whoami()
+    catalog.models()
+    catalog.embodiments()
+    catalog.embodiment("mock")
+    assert main(["models", "--gateway", gateway, "--model", "p1", "--embodiment", "mock"]) == 0
+    assert urls == [
+        "https://example.test/team/gateway/v1/whoami",
+        "https://example.test/team/gateway/v1/models",
+        "https://example.test/team/gateway/v1/embodiments",
+        "https://example.test/team/gateway/v1/embodiments/mock",
+        "https://example.test/team/gateway/v1/models/p1?embodiment=mock",
+    ]
 
 
 def test_console_needs_the_token(tmp_path):
@@ -189,9 +236,8 @@ def test_models_hides_native_relay_routes(monkeypatch, capsys):
 
 
 def test_model_warnings_for_production_routes():
-    assert "robot types piper" in " ".join(
-        robotctl.model_warnings("pi05_piper", {"act": True, "card": {"embodiments": {"piper": {}}}}, "mock")
-    )
+    # An old catalog's list of robot types does not describe I/O compatibility.
+    assert robotctl.model_warnings("policy", {"act": True, "card": {"embodiments": {"piper": {}}}}, "mock") == []
     assert "joint_pos" in " ".join(
         robotctl.model_warnings(
             "pi05_arx", {"act": True, "card": {"embodiments": {"mock": {}}}, "provides": {"space": "eef_pose"}}, "mock"
@@ -200,7 +246,10 @@ def test_model_warnings_for_production_routes():
     assert "/act" in " ".join(robotctl.model_warnings("pi05_relay", {"act": False}, "piper"))
 
 
-def test_gateway_rejection_is_readable():
-    exc = InvalidStatus(Response(401, "Unauthorized", Headers(), b'{"error": "key not valid"}'))
-    message = robotctl._gateway_rejection(exc)
-    assert "HTTP 401" in message and "key not valid" in message and "robot_id" in message
+def test_proxy_rejection_uses_status_and_header_only():
+    exc = CatalogError(502, "Bad Gateway", b"<html>Private proxy details</html>", "a" * 32)
+    assert exc.code is None and exc.provider_error is None
+    assert str(exc) == f"HTTP 502: Bad Gateway [request_id={'a' * 32}]"
+    failure = CatalogError(None, "Could not connect")
+    assert failure.request_id is None and failure.code is None
+    assert str(failure) == "Could not connect"

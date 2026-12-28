@@ -3,14 +3,14 @@
 """Write one robot YAML for a Piper or an ARX X5 on a remote gateway.
 
     python3 render_robot.py --out piper-01.yaml --robot-id piper-01 \
-        --gateway https://gw.baigong.shlab.org.cn --front-serial 123456789 --wrist-device 0
+        --gateway https://pai-router.shlab.org.cn/gateway --front-serial 123456789 --wrist-device 0
 
     python3 render_robot.py --kind arx --out arx-01.yaml --robot-id arx-01 \
         --gateway ws://192.168.1.10:9000 --can can1 \
         --bimanual-path /home/me/realarm/src/envs/arx_x5 --front-serial 123456789
 
     # CPU rehearsal against the same gateway: mock arm and mock cameras
-    python3 render_robot.py --out piper-01-mock.yaml --robot-id piper-01 --gateway https://gw.baigong.shlab.org.cn --mock
+    python3 render_robot.py --out piper-01-mock.yaml --robot-id piper-01 --gateway https://pai-router.shlab.org.cn/gateway --mock
 
 The key is never written to the file: robotctl reads it from VLA_MAAS_API_KEY
 (source the robot's .env from the server operator).

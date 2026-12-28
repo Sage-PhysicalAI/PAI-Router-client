@@ -31,6 +31,8 @@ from vla_maas_robot.drivers.quanta.sdk import SDK, Session
 
 log = logging.getLogger(__name__)
 POSE_WORKER = Path(__file__).with_name("ros_pose_feedback.py")
+# ROS feedback and saved home files retain the exact vendor frame IDs.
+VENDOR_FRAMES = {side: f"{side}_arm_neutral" for side in SIDES}
 POSE_TOPICS = tuple(f"/{side}_arm/end_pose" for side in SIDES)
 
 
@@ -85,7 +87,6 @@ class QuantaX1ProPoseDriver(QuantaX1ProDriver):
             joint_limits=self.spec.joint_limits, max_joint_vel=self.spec.max_joint_vel,
             modes=("bimanual_eef_pose",), has_eef_pose=False,
             has_bimanual_eef_pose=True,
-            pose_frames={"left": "left_arm_neutral", "right": "right_arm_neutral"},
             advertise_joint_state=False,
             gripper_range=self.spec.gripper_range, native_hz=self.spec.native_hz,
             gripper_channels=2,
@@ -108,7 +109,7 @@ class QuantaX1ProPoseDriver(QuantaX1ProDriver):
 
     def _pose(self, side: str) -> np.ndarray:
         sample = self.feedback.read(f"/{side}_arm/end_pose")
-        frame = f"{side}_arm_neutral"
+        frame = VENDOR_FRAMES[side]
         if sample.get("frame") != frame:
             raise ValueError(f"{side} end pose frame {sample.get('frame')!r}, expected {frame!r}")
         pose = np.asarray(sample["position"] + sample["orientation"], dtype=np.float64)
@@ -228,7 +229,7 @@ class QuantaX1ProPoseDriver(QuantaX1ProDriver):
         pose = geo.validate_bimanual_pose(self.read_state().bimanual_eef_pose)
         record = {
             "version": 1,
-            "pose_frames": self.spec.pose_frames,
+            "pose_frames": VENDOR_FRAMES,
             "bimanual_eef_pose": pose.tolist(),
             "recorded_at": datetime.now(timezone.utc).isoformat(),
         }
@@ -255,7 +256,7 @@ class QuantaX1ProPoseDriver(QuantaX1ProDriver):
             ) from exc
         if not isinstance(record, dict) or record.get("version") != 1:
             raise ValueError("Quanta home file must have version: 1")
-        if record.get("pose_frames") != self.spec.pose_frames:
+        if record.get("pose_frames") != VENDOR_FRAMES:
             raise ValueError("Quanta home file must use left_arm_neutral and right_arm_neutral frames")
         return geo.validate_bimanual_pose(record.get("bimanual_eef_pose"))
 

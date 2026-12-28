@@ -17,9 +17,6 @@ from vla_maas_robot.loop import LoopConfig
 from vla_maas_robot.profile import make_profile, write_profile
 
 
-POSE_FRAMES = {"left": "left_arm_neutral", "right": "right_arm_neutral"}
-
-
 class PreparedPoseDriver(RobotDriver):
     """Opening feedback does not acquire control, just like the native pose driver."""
 
@@ -28,7 +25,6 @@ class PreparedPoseDriver(RobotDriver):
             "quanta_x1_pro", 12, np.array([[-3.0, 3.0]] * 12), np.ones(12),
             modes=("bimanual_eef_pose",), has_eef_pose=False,
             has_bimanual_eef_pose=True, gripper_channels=2,
-            pose_frames=dict(POSE_FRAMES),
         )
         self.pose = np.array([0., 0., 0., 0., 0., 0., 1.] * 2)
         self.preparations = 0
@@ -69,8 +65,7 @@ class PreparedPoseDriver(RobotDriver):
 class PosePolicy:
     def __init__(self, model="eef"):
         self.server = ServerHello(
-            model=model, requires=Requirements(state=["bimanual_eef_pose", "gripper"],
-                                               pose_frames=dict(POSE_FRAMES)),
+            model=model, requires=Requirements(state=["bimanual_eef_pose", "gripper"]),
             provides=Provides(space="bimanual_eef_pose", fields=["bimanual_eef_pose", "gripper"],
                               horizon=1, control_hz=100),
         )
@@ -190,7 +185,7 @@ def test_task_prepares_once_before_snapshot_and_keeps_both_traces(monkeypatch, t
     assert capability.robot_id == "quanta-test" and capability.embodiment == "quanta_x1_pro"
     assert "bimanual_eef_pose" in capability.state
     assert capability.action_spaces == ["bimanual_eef_pose"]
-    assert capability.pose_frames == POSE_FRAMES and capability.field_dims["gripper"] == 2
+    assert capability.field_dims["gripper"] == 2
     assert len(policies) == 1
     policy = policies[0]
     assert len(policy.selections) == 1 and policy.selections[0]["model"] == "eef"

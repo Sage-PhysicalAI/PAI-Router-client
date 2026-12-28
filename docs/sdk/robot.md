@@ -17,7 +17,7 @@ robot = Robot(
     sensors={"wrist_ft": {"kind": "mock", "channels": {"force": [3]}}},
     gateway="ws://127.0.0.1:9000",
     model="mock",
-    request_timeout_s=5.0,
+    request_timeout_s=None,
     control={"prefetch_threshold": 5},
     safety={"start_mode": "dry_run"},
 )
@@ -25,7 +25,9 @@ robot = Robot(
 
 The constructor creates components without opening hardware or connecting to the gateway. You must pass a `driver`. If omitted, `cameras` and `sensors` are empty maps. Pass an instance of the component's base interface or a configuration dictionary with `kind`. See [plugins](../guides/plugins.md) for how the SDK loads components and how to provide custom classes.
 
-Keyword-only options are `gateway=None`, `model=None`, `api_key=None`, `request_timeout_s=5.0`, `calibration=None`, `control=None`, and `safety=None`. Calibration, control and safety accept their corresponding configuration object or the dictionaries described in the [robot-file reference](robot-file.md).
+Keyword-only options are `gateway=None`, `model=None`, `api_key=None`, `request_timeout_s=None`, `calibration=None`, `control=None`, and `safety=None`. Calibration, control and safety accept their corresponding configuration object or the dictionaries described in the [robot-file reference](robot-file.md).
+
+Leave `request_timeout_s=None` to use the gateway’s `ready.inference_timeout_s` after each successful `connect()` or `use_model()`. A missing or invalid value gives a 5-second timeout. Set `request_timeout_s` explicitly to use one timeout across all models and handshakes.
 
 When you construct `Robot(...)`, it looks for a nonempty `api_key`, then `VLA_MAAS_API_KEY`, then the key saved by `robotctl login` for that gateway. `Robot.from_config` passes any key resolved from the [robot file](robot-file.md) to the constructor. Gateway and model may be omitted for local hardware inspection; `connect()` requires both. When switching gateways in `connect()`, pass the key for that gateway explicitly or check which key the environment and local store will supply.
 
@@ -98,7 +100,7 @@ This example uses synthetic data, and the mock returns targets that hold the cur
 
 `mode=None` uses `safety.start_mode`, initially `dry_run`. Always specify `mode="dry_run"` for an initial test. `slow` and `live` can move real hardware, and this Python API does not ask for operator confirmation.
 
-The adapter converts gripper units and base frames, resizes requested images, and checks action space, absolute mode, arm dimensions and finite action values before the safety filter. The filter enforces the configured limits. You still need to verify collision safety, calibration, driver behavior and suitability for the task. In `dry_run`, the loop skips normal `driver.command` calls but can still call `driver.hold` on errors, stale data or stopped episodes.
+The adapter converts gripper units, applies any configured single-arm pose calibration, resizes requested images, and checks action space, absolute mode, arm dimensions and finite action values before the safety filter. The filter enforces the configured limits. You still need to verify collision safety, calibration, driver behavior and suitability for the task. In `dry_run`, the loop skips normal `driver.command` calls but can still call `driver.hold` on errors, stale data or stopped episodes.
 
 The wrapper supports one gripper as a scalar, or several as a vector when the driver sets `RobotSpec.gripper_channels`. A dual arm can use a single joint vector with two gripper channels, as in the Quanta X1 Pro driver. The wrapper handles at most one seven-element end-effector pose and has no interface for mobile-base state or commands. For those additional fields, use the [lower-level messages](messages.md) with your own controller.
 

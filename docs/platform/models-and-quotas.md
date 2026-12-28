@@ -5,14 +5,9 @@ description: "How model routes, model cards, action chunks and quotas work, and 
 
 ## Model routes
 
-Enter a model route ID when you connect. A platform administrator configures the route, which sets:
+Connect using a model route ID. The route selects the checkpoint, model type, `/act` contract, backend replicas and revision.
 
-- the checkpoint and model type;
-- which robot types may connect;
-- which `/act` action contract is used;
-- the backend replicas and the current revision.
-
-Query with the gateway and tenant key from [Quickstart](getting-started.md). The default catalog lists the standard `/act` routes this key can use. Add `--all` to see every authorized route. Pick the ID that matches your robot type, then open its details.
+Use the gateway and tenant key from [Quickstart](getting-started.md). The catalog lists standard `/act` routes available to this key by default. Add `--all` for all authorized routes. Open a candidate route to compare the contract with your device.
 
 ```bash
 robotctl models --gateway "$MAAS_GATEWAY"
@@ -26,18 +21,16 @@ read -r -p 'Route ID to inspect: ' MAAS_MODEL
 robotctl models --gateway "$MAAS_GATEWAY" --model "$MAAS_MODEL"
 ```
 
-One checkpoint can have several routes, each serving a different robot type, client or action contract.
+A checkpoint can have several configurations. Multiple robot types can also use the same route.
 
 ## Model cards
 
-A standard robot route's model card gives the contract. In the list, `card` is an identifier; in the details you can read the card itself.
+The `card` in the route details describes the model interface. Use the [model-card examples](custom-models.md#model-card) to check the following.
 
-- the required camera roles and image sizes;
-- state fields and sensor channels;
-- the action space (`joint_pos`, `eef_pose`, and so on) and action segments;
-- absolute or delta actions;
-- `control_hz` and horizon;
-- the supported robot types.
+- `io.images` lists required camera roles. Fixed sizes give height then width. `size: any` preserves each view's input resolution up to 1,166,400 pixels per image.
+- `io.state` and `io.action.layout` list fields and dimensions in order. Check the action space, frames, control rate and chunk length.
+- `adapter` describes conversions between the gateway and the upstream service, such as camera keys, pose format and gripper range.
+- A public card's `support_embodieds` records previous integrations. Other devices meeting the contract can also use an authorized route. Verify performance separately on your hardware.
 
 For an FR3 route, `requires.images.wrist` gives the target height and width of the wrist image, and `requires.state` asks for the end-effector pose and gripper. A six-axis mock, an FR3 and a simulated Panda use different action contracts. A `libero_panda` route marked **simulation only** may declare `libero_osc`; ask the service operator about the task, normalization range, axis order, gripper direction and step rate.
 
@@ -49,9 +42,9 @@ The user console's **Models** page has two sections, both scoped to the current 
 
 **Planner model API** splits long tasks. Calling a model directly with `robotctl run` needs only the organization gateway and tenant key. The planner defaults to the Booksage-Duanyan (书生·端砚) OpenAI-compatible endpoint. The address is prefilled with `https://discovery-api.intern-ai.org.cn/v1`, and the default model is `intern-s2`. Create an API key in the [Duanyan console](https://discovery.intern-ai.org.cn/docs/userCenter/api-key), paste it and enable the planner. Until you enable it, the orchestrator uses the platform's default planner. You can also replace the address and model with another OpenAI-compatible service. Text-only models such as `Atria-Dawn` and `glm-5.3` automatically turn off scene graphs. Organization owners, organization admins and platform admins can change these settings. A saved API key can be replaced or cleared; its value stays hidden.
 
-**Available sub-models** lists the public and custom models available to the organization. Click a public model to see its name, description, model type, supported robot types, route and model-card YAML; public models are read-only. Click a custom model to see its configuration; users with management permission can edit it.
+**Available sub-models** lists public and custom models for your organization. Public models are read-only. Dream-1 and Wall-X each have a single entry. Switch configurations to see each route and its model-card YAML. The two SageVLA-A2 fine-tunes have separate entries. Users with management permission can edit custom models.
 
-A model-card ID is not necessarily the route name used for calls. Query the gateway catalog with the current key, filter by robot type, and check the contract and `backends_up` in the details. Historical usage and ended sessions in the live view reflect calls at that time; verifying that inference works now needs this handshake and action reply.
+The card ID can differ from the route ID. Copy the selected route ID into `gateway.model`. Check the route's contract and `backends_up` count, then verify inference with a handshake and an action reply.
 
 ## `/act` and `/openpi`
 

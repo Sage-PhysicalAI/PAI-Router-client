@@ -25,17 +25,14 @@ robotctl models --gateway "$MAAS_GATEWAY" --all
 
 ## Handshake failure (4400)
 
-Filter the current key's routes by the robot type the driver declares. Enter the robot type in the same terminal, for example `mock`.
+In the terminal from [Quickstart](getting-started.md), inspect the selected route's `requires` and `provides` and repeat the handshake with your device configuration.
 
 ```bash
-read -r -p 'Robot type ID: ' MAAS_EMBODIMENT
+robotctl models --gateway "$MAAS_GATEWAY" --model "$MAAS_MODEL"
+robotctl check --robot "$ROBOT_YAML"
 ```
 
-```bash
-robotctl models --gateway "$MAAS_GATEWAY" --embodiment "$MAAS_EMBODIMENT"
-```
-
-`no /act model route …` means the key's filter returned nothing, even when the exit code is 0. You can run a local test as described in [Hardware-free testing](../guides/testing.md), or ask the service operator to confirm an authorized route for that robot type.
+If a pose request passes the handshake but positions look wrong, check the [frame convention](../models/compatibility.md) and verify the driver's conversions in both directions.
 
 4400 appears during contract validation. Fix the configuration according to `error.problems`, then reconnect. If the terminal says `model needs camera 'wrist'`, check the wrist camera role and the actual capture device. If it says `model outputs 'eef_pose', robot accepts ['joint_pos']`, choose a route the driver supports, or a verified adapter. Also check the DOF, state width and required sensor channels.
 

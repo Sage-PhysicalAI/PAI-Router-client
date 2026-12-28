@@ -4,7 +4,9 @@
 
 A hardware driver speaks SI units and absolute targets only. Its vendor SDK (and any
 high-rate interpolation, e.g. Franka's 1 kHz loop) lives behind ``command``;
-the control loop above it runs at the model's ``control_hz``. Vendor SDKs are
+the control loop above it runs at the model's ``control_hz``. Drivers are
+responsible for mapping measured poses and target poses between the
+hardware and the model's conventions. Vendor SDKs are
 imported lazily so the package installs without them. The explicitly marked
 LIBERO simulator is the sole exception: it accepts its native normalized
 OSC controller inputs, which must never reach a hardware driver.
@@ -42,16 +44,27 @@ class RobotSpec:
     # channel, every channel in gripper_range). Sent as field_dims in the hello.
     gripper_channels: int = 1
     has_bimanual_eef_pose: bool = False
-    pose_frames: dict[str, str] = field(default_factory=dict)
     advertise_joint_state: bool = True
     simulation: bool = False
+    gripper_writable: bool = True  # False for a gripper that only reports state
+    ik_profile: str = ""  # Only when the arm and tool match a calibrated bridge.
+    has_base_pose: bool = False  # Reports measured [x (m), y (m), yaw (rad)] in world/odometry.
+    base_pose_writable: bool = False  # Accepts absolute base targets independently of state reporting.
 
     def __post_init__(self) -> None:
+        if type(self.has_base_pose) is not bool or type(self.base_pose_writable) is not bool:
+            raise ValueError("has_base_pose and base_pose_writable must be booleans")
         if "libero_osc" in self.modes and not (self.simulation and self.embodiment == "libero_panda" and self.dof == 7):
             raise ValueError("libero_osc is reserved for the 7-DoF LIBERO Panda simulator")
 
     def field_dims(self) -> dict[str, int]:
         return {"gripper": self.gripper_channels} if self.has_gripper and self.gripper_channels != 1 else {}
+
+    def action_fields(self) -> list[str]:
+        fields = ["gripper"] if self.has_gripper and self.gripper_writable else []
+        if self.base_pose_writable:
+            fields.append("base_pose")
+        return fields
 
     def state_fields(self) -> list[str]:
         fields = ["joint_pos", "joint_vel"] if self.advertise_joint_state else []
@@ -61,7 +74,25 @@ class RobotSpec:
             fields.append("bimanual_eef_pose")
         if self.has_gripper:
             fields.append("gripper")
+        if self.has_base_pose:
+            fields.append("base_pose")
         return fields
+
+
+def validate_base_pose(value: Any, *, rows: int | None = None, dtype=np.float64) -> np.ndarray:
+    """Validate one planar pose or a full chunk without flattening or broadcasting."""
+    shape = (3,) if rows is None else (rows, 3)
+    try:
+        pose = np.asarray(value)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError(f"base_pose must be a numeric array of shape {shape}") from exc
+    if pose.shape != shape or pose.dtype.kind not in "iuf":
+        raise ValueError(f"base_pose must be numeric with shape {shape}, got {pose.shape} {pose.dtype}")
+    with np.errstate(over="ignore"):
+        pose = pose.astype(dtype, copy=False)
+    if not np.isfinite(pose).all():
+        raise ValueError("base_pose must be finite")
+    return pose
 
 
 @dataclass
@@ -69,9 +100,10 @@ class RobotState:
     t: float  # monotonic seconds
     joint_pos: np.ndarray  # [dof] rad
     joint_vel: np.ndarray | None = None  # [dof] rad/s
-    eef_pose: np.ndarray | None = None  # [7] xyz (m) + quat xyzw, base frame
+    eef_pose: np.ndarray | None = None  # [7] xyz (m) + quat xyzw
     gripper: float | np.ndarray | None = None  # raw driver units; [gripper_channels] when more than one
-    bimanual_eef_pose: np.ndarray | None = None  # [14] left then right xyz+xyzw, each in its neutral frame
+    bimanual_eef_pose: np.ndarray | None = None  # [14] left then right xyz+xyzw
+    base_pose: np.ndarray | None = None  # [3] measured world/odometry x, y (m), yaw (rad)
 
 
 @dataclass
@@ -80,6 +112,7 @@ class Command:
     target: np.ndarray  # absolute [dof]/[7]/[14], or simulation-only normalized LIBERO OSC [7]
     gripper: float | np.ndarray | None = None  # raw driver units; [gripper_channels] when more than one
     meta: dict[str, Any] = field(default_factory=dict)
+    base_pose: np.ndarray | None = None  # [3] absolute world/odometry x, y (m), yaw (rad)
 
 
 class RobotDriver:
@@ -94,7 +127,11 @@ class RobotDriver:
         raise NotImplementedError
 
     def command(self, cmd: Command) -> None:
-        """Set a new absolute target; must not block for longer than one control tick."""
+        """Set absolute targets within one control tick.
+
+        A writable base driver must enforce its own speed, workspace and
+        watchdog limits. Cancel base motion on hold() and on base_pose=None.
+        """
         raise NotImplementedError
 
     def prepare_motion(self) -> None:
@@ -156,6 +193,8 @@ class FunctionDriver(RobotDriver):
         close: Callable[[], None] | None = None,
     ) -> None:
         self.spec = spec if isinstance(spec, RobotSpec) else make_spec(**spec)
+        if self.spec.base_pose_writable and not callable(hold):
+            raise ValueError("base_pose_writable requires an explicit hold callback to stop the base")
         self._read_state, self._command = read_state, command
         self._hold, self._home, self._connect, self._close = hold, home, connect, close
 

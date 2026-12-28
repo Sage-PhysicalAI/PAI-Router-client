@@ -24,7 +24,7 @@ hello = RobotHello(
 )
 ```
 
-Fill in the variables for your robot and the contract you were assigned. Required arguments are `robot_id`, `embodiment`, `dof`, `images`, `state`, and `action_spaces`. Defaults are `image_encodings=["raw"]`, `field_dims={}`, `action_fields=["gripper"]`, `sensors={}`, and `protocol="maas-robot/1"`.
+Fill in the variables for your robot and the contract you were assigned. Required arguments are `robot_id`, `embodiment`, `dof`, `images`, `state`, and `action_spaces`. Defaults are `image_encodings=["raw"]`, `field_dims={}`, `action_fields=["gripper"]`, `sensors={}`, and `protocol="maas-robot/2"`.
 
 `hello.to_wire()` creates the dictionary including `type: "robot_hello"` and omits `sensors` when empty. `RobotHello.from_wire(msg)` parses a handshake; `hello.problems()` checks the declaration. `hello.dim(field)` resolves a standard field's width. `hello.sensor_shape(name, channel)` returns a declared channel shape as a tuple, or `None` when absent.
 

@@ -39,7 +39,7 @@ make install-dev VENV=.venv-arx PY_VERSION=3.11 EXTRAS=realsense,jpeg
 
 确认 9000 端口空闲后，用 `make demo` 运行全模拟示例。`make robot-run MODE=dry_run STEPS=30` 会连接配置文件指定的网关，需事先启动网关。要换用其他配置文件，请设置 `ROBOT_YAML`，否则会使用默认的全模拟配置。如果指定真实机器人的配置，即使在 `dry_run` 下也会访问硬件。`robot-home`、`robot-ui`、`robot-detect` 和 `robot-sdk` 分别封装对应的 [`robotctl` 命令](sdk/robotctl.md)。硬件操作请遵循[真实机械臂调试流程](guides/real-arm.md)。
 
-客户端的 CPU 检查会在 Python 3.10、3.11 和 3.12 上运行两套 pytest 测试，检查 CLI 入口，并确认没有引入服务端依赖。新驱动通常应放在独立的[插件](guides/plugins.md)中。协议变更必须保持 `maas-robot/1` 内的兼容性。修改共享协议时，请先和网关维护者协调，跑完网关测试再合并。
+客户端的 CPU 检查会在 Python 3.10、3.11 和 3.12 上运行两套 pytest 测试，检查 CLI 入口，并确认没有引入服务端依赖。新驱动通常应放在独立的[插件](guides/plugins.md)中。协议变更必须保持 `maas-robot/2` 内的兼容性。修改共享协议时，请先和网关维护者协调，跑完网关测试再合并。
 
 ## 运行和构建文档
 

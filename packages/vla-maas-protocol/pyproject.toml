@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vla-maas-protocol"
-version = "0.2.0"
+version = "0.3.0"
 description = "Standard Robot protocol of the VLA MaaS: message types, vocabulary and msgpack codec"
 readme = "README.md"
 requires-python = ">=3.10"

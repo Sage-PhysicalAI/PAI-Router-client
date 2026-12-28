@@ -24,7 +24,7 @@ import numpy as np
 from vla_maas_protocol import ACTION_SPACES
 
 from vla_maas_robot.cameras import Camera
-from vla_maas_robot.driver import Command, RobotDriver, RobotSpec, RobotState
+from vla_maas_robot.driver import Command, RobotDriver, RobotSpec, RobotState, validate_base_pose
 from vla_maas_robot.sensors import Sensor
 
 
@@ -97,6 +97,8 @@ def _check_state(c: _Checks, spec: RobotSpec, state: RobotState, label: str) -> 
     if state.joint_vel is not None:
         v = np.asarray(state.joint_vel)
         c.add(f"{label}.joint_vel has shape [dof]", v.shape == (spec.dof,), f"shape={v.shape}")
+    if spec.has_base_pose:
+        c.run(f"{label}.base_pose has three finite values", lambda: validate_base_pose(state.base_pose, dtype=np.float32))
     if spec.has_eef_pose:
         if c.add(f"{label}.eef_pose is set (spec.has_eef_pose)", state.eef_pose is not None):
             pose = np.asarray(state.eef_pose)
@@ -258,7 +260,7 @@ class MockGateway:
 
     def __init__(
         self,
-        images: dict[str, list[int]] | None = None,
+        images: dict[str, list[int] | str] | None = None,
         state: list[str] | None = None,
         space: str = "joint_pos",
         horizon: int = 10,
@@ -272,10 +274,11 @@ class MockGateway:
         from vla_maas_protocol import Provides, Requirements, ServerHello
 
         fields = [space, "gripper"]
+        state = list(state or fields)
         self.server = ServerHello(
             model=model,
             requires=Requirements(
-                images=dict(images or {}), state=list(state or [space, "gripper"]), sensors=dict(sensors or {})
+                images=dict(images or {}), state=state, sensors=dict(sensors or {}),
             ),
             provides=Provides(space=space, fields=fields, horizon=horizon, control_hz=control_hz),
         )

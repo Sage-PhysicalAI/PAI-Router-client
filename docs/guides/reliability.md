@@ -13,7 +13,7 @@ Log when you capture data and when the targets enter the controller. Report the 
 
 ## Bound each wait
 
-The current defaults are `open_timeout_s=10.0` for opening the WebSocket and `request_timeout_s=5.0` for receiving each message, including each handshake reply. They are separate from camera capture, message sends, and local driver work; neither is a deadline for the entire operation. You can override them:
+Opening a WebSocket defaults to `open_timeout_s=10.0`. Each handshake reply has a 5-second timeout. After a successful handshake, the client uses `ready.inference_timeout_s` for the selected model. Missing or invalid values fall back to 5 seconds. An explicit `request_timeout_s` takes precedence for every model and handshake. Camera capture, sends and local driver work have separate timing. This example sets a five-second reply timeout on all routes.
 
 ```python
 from vla_maas_robot.client import PolicyClient

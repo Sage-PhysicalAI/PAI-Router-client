@@ -49,12 +49,16 @@ robotctl run --robot mock.yaml --instruction 'hold the current pose' --max-steps
 | `login --gateway URL` | 校验已签发的密钥并在本地为该网关保存 |
 | `whoami --gateway URL` | 查看当前密钥的信息，如服务报告的机器人绑定和路由权限；可选 `--json` |
 | `logout --gateway URL` | 移除本地为该网关保存的密钥 |
-| `models --gateway URL` | 查看有权访问的目录；可选 `--model` 和 `--embodiment` |
+| `models --gateway URL` | 查看有权访问的目录，可选 `--model`、`--embodiment` 和 `--all` |
 | `init --gateway URL --out FILE` | 根据检测到的硬件生成 YAML；使用前请检查 |
 | `scaffold --name NAME` | 生成插件包；可选 `--out`、`--dof`、`--force` |
 | `ui` | 打开本地浏览器配置控制台；可选 `--robot`、`--host`、`--port`、`--no-browser` |
 
-`mock-gateway` 默认使用 `127.0.0.1:9000`、模型标签 `mock`、关节位置空间、长度为 10 的动作块和 30 Hz 控制频率。`--space eef_pose`、`--horizon` 和 `--hz` 可更改其合成契约。`front:240x320` 这样的尺寸表示高 240、宽 320。模拟网关提供 WebSocket 交互，不提供 HTTP 目录端点。
+`models` 默认列出可用的 `/act` 路由。加 `--all` 查看原生 OpenPI 转发路由。用 `--model ID` 查看输入输出契约。
+
+`init --check-model` 会在路由缺少 `/act`、相机角色不全或模拟驱动无法执行所选动作空间时给出警告。生成配置后用 `robotctl check` 验证完整握手。
+
+`mock-gateway` 默认使用 `127.0.0.1:9000`、模型标签 `mock`、关节位置空间、长度为 10 的动作块和 30 Hz 控制频率。位姿模型用 `--space eef_pose` 或 `--space bimanual_eef_pose`。用 `--horizon` 和 `--hz` 调整动作块长度和控制频率。`front:240x320` 这样的尺寸表示高 240、宽 320。模拟网关提供 WebSocket 交互，不提供 HTTP 目录端点。
 
 ## 模式与摘要
 

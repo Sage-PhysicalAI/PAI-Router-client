@@ -40,7 +40,7 @@ robotctl init --gateway "$MAAS_GATEWAY" --model "$MAAS_MODEL" \
   --robot-id "$MAAS_ROBOT_ID" --driver piper --out robot.yaml --check-model
 ```
 
-`init` 生成初始配置。`--check-model` 会警告缺少相机角色或目录出错。它不会应用契约，命令也不会因这些警告失败。如果检测未找到已分配角色的相机，生成的文件可能包含模拟相机。运行机械臂前，请逐一确认每个必需角色对应的真实设备。请检查相机视角和预处理、夹爪范围、关节顺序、受支持模式、模型频率、实测工作空间，以及操作员批准的回零目标。Piper 和 ARX 的示例使用 `home_joints`。确认 `safety.start_mode: dry_run`。ARX 还需用已确认的值替换关节限位占位值。请参阅[机器人配置文件参考](../sdk/robot-file.md)。
+`init` 生成初始配置。`--check-model` 会警告缺少相机角色或目录出错。它不会应用契约，命令也不会因这些警告失败。真机未检测到相机时，请在 YAML 中手动配置。仅仿真测试使用 `--mock-cameras`。运行机械臂前，请逐一确认每个必需角色对应的真实设备。请检查相机视角和预处理、夹爪范围、关节顺序、受支持模式、模型频率、实测工作空间，以及操作员批准的回零目标。Piper 和 ARX 的示例使用 `home_joints`。确认 `safety.start_mode: dry_run`。ARX 还需用已确认的值替换关节限位占位值。请参阅[机器人配置文件参考](../sdk/robot-file.md)。
 
 ## 4. 运动前检查组件和推理
 

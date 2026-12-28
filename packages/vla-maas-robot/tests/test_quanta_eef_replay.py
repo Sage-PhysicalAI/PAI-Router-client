@@ -38,7 +38,6 @@ def test_recorded_chunk_selects_twelve_source_targets_before_retiming():
         modes=("bimanual_eef_pose",), has_eef_pose=False,
         has_bimanual_eef_pose=True, advertise_joint_state=False,
         gripper_channels=2, gripper_range=tuple(recorded["contract"]["gripper_raw_range"]),
-        pose_frames=recorded["contract"]["pose_frames"],
     )
 
     def read_state():

@@ -269,13 +269,12 @@ def test_hold_is_written_before_return_even_without_writer_scheduling(fakes, mon
 
 def test_pose_adapter_sends_only_pose_and_gripper_and_rejects_bad_actions(fakes):
     spec = _driver(fakes).spec
-    frames = {"left": "left_arm_neutral", "right": "right_arm_neutral"}
     adapter = RobotAdapter(spec, [], Calibration(gripper_raw_range=(0, 1.526)))
     hello = adapter.hello("quanta-x1pro-01", jpeg=False)
-    assert hello.state == ["bimanual_eef_pose", "gripper"] and hello.pose_frames == frames
+    assert hello.state == ["bimanual_eef_pose", "gripper"]
     adapter.configure(ServerHello(
         model="wallx_quanta_x1_pro_eef",
-        requires=Requirements(state=["bimanual_eef_pose", "gripper"], pose_frames=frames),
+        requires=Requirements(state=["bimanual_eef_pose", "gripper"]),
         provides=Provides(space="bimanual_eef_pose", fields=["bimanual_eef_pose", "gripper"], horizon=1),
     ))
     state = RobotState(0.0, np.zeros(12), joint_vel=np.zeros(12),
@@ -368,8 +367,7 @@ def test_readonly_yaml_and_dry_run_never_prepare_motion(fakes, monkeypatch):
 
     fake_client = SimpleNamespace(
         server=ServerHello(model="wallx_quanta_x1_pro_eef",
-                           requires=Requirements(state=["bimanual_eef_pose", "gripper"],
-                                                 pose_frames={"left": "left_arm_neutral", "right": "right_arm_neutral"}),
+                           requires=Requirements(state=["bimanual_eef_pose", "gripper"]),
                            provides=Provides(space="bimanual_eef_pose", fields=["bimanual_eef_pose"], control_hz=30)),
         session_id="fake", ready={"revision": "fake"},
     )
@@ -412,7 +410,7 @@ def test_record_home_saves_measured_neutral_pose_without_sdk_handoff(fakes, moti
         drv.feedback.pose[2] -= 0.01
         path = drv.record_home()
         record = json.loads(path.read_text())
-        assert record["version"] == 1 and record["pose_frames"] == drv.spec.pose_frames
+        assert record["version"] == 1 and record["pose_frames"] == {"left": "left_arm_neutral", "right": "right_arm_neutral"}
         np.testing.assert_allclose(record["bimanual_eef_pose"], drv.feedback.pose)
         assert "recorded_at" in record and "gripper" not in record
         assert FakeSDK.instances == [] and FakeSession.instances == []
@@ -436,7 +434,7 @@ def test_home_record_validation_precedes_control_handoff(fakes):
         path.write_text(json.dumps(record))
         with pytest.raises(ValueError, match="neutral"):
             drv.home()
-        record["pose_frames"] = drv.spec.pose_frames
+        record["pose_frames"] = {"left": "left_arm_neutral", "right": "right_arm_neutral"}
         record["bimanual_eef_pose"][3:7] = [0, 0, 0, 0]
         path.write_text(json.dumps(record))
         with pytest.raises(ValueError, match="quaternion"):

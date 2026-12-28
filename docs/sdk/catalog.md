@@ -5,7 +5,7 @@ description: "Discover authorized routes with Python, inspect their contracts, a
 
 Before creating a [PolicyClient](policy-client.md), use `Catalog` to find an authorized route and check what it expects from your robot and what it returns. Each method makes one blocking, authenticated HTTP request and decodes the response into a dictionary or a list of dictionaries.
 
-This page describes `vla_maas_robot.catalog` in the standalone 0.2 client.
+This page describes `vla_maas_robot.catalog` in the standalone 0.3 client.
 Use the version in the [installation instructions](../installation.md). You can
 use the helper from a checkout or an installed SDK. Hosted access still requires
 an account, an API key and a model route. The client's `MockGateway` only handles
@@ -35,9 +35,9 @@ Pass your issued API key so the helper can send `Authorization: Api-Key ...`. Th
 
 `whoami()` returns the [identity and access details](../api/catalog.md#check-your-key) for the supplied key. If it raises `CatalogError` with status `404` or `401`, try `models()` with the same key. If that works, confirm the robot ID with your Baigong contact.
 
-`models()` returns the list under `models` in the response. Pass an embodiment to narrow the list of advertised routes. `model()` returns a dictionary with the route details, including requirements for the specified embodiment when you pass one. `embodiments()` returns the embodiment list, and `embodiment()` returns one card. These methods return metadata, not typed model objects or cached results. For fields and HTTP statuses, see [the catalog API reference](../api/catalog.md).
+`models()` returns the routes visible to this key. `model()` returns one route’s details. Use `embodiments()` and `embodiment()` to inspect robot types.
 
-A route without an explicit embodiment allow-list can appear in the filtered results even if your robot cannot meet its requirements. Use your assigned route and check its details before connecting; the first entry may be a different route. Use the same explicit embodiment ID in `model()` and the subsequent connection. Some routes have no embodiment card, and detail requests can return a base contract for unrecognized embodiments; see the [catalog API](../api/catalog.md). If a route disappears between discovery and connection, refresh the catalog and confirm access before proceeding.
+You can pass `embodiment` to `model()`. Check `requires` and `provides` before connecting. The handshake confirms compatibility.
 
 ## Inspect a route, then verify its handshake
 
@@ -89,10 +89,10 @@ def main():
         raise ValueError("; ".join(problems))
 
     catalog = Catalog(gateway, api_key, timeout_s=10.0)
-    routes = catalog.models(embodiment=hello.embodiment)
+    routes = catalog.models()
     print("Visible route IDs:", [row["id"] for row in routes])
     if model not in {row["id"] for row in routes}:
-        raise ValueError("Assigned route is not visible for this embodiment")
+        raise ValueError("Assigned route is unavailable for this key")
     detail = catalog.model(model, embodiment=hello.embodiment)
     if not detail.get("act"):
         raise ValueError("This route does not expose standard inference")
@@ -138,10 +138,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except CatalogError as exc:
-        category = f"HTTP {exc.status}" if exc.status is not None else "network"
-        raise SystemExit(f"Catalog {category} failure: {exc}") from exc
-    except GatewayRefused as exc:
+    except (CatalogError, GatewayRefused) as exc:
         raise SystemExit(str(exc)) from exc
     except ProtocolError as exc:
         raise SystemExit(f"Handshake rejected: {exc}") from exc
@@ -149,7 +146,7 @@ if __name__ == "__main__":
         raise SystemExit(str(exc)) from exc
 ```
 
-Use the contract from the session handshake; the catalog reflects what was advertised when you queried it. The script checks the embodiment card if one is registered and can connect to a standard route without one. Passing these checks means the declarations are compatible. You still need to check camera calibration, observation validity and suitability for the task. The program opens a real session and immediately closes it without inference. Use an assigned robot ID that is not already connected.
+Use the contract from the session handshake; the catalog reflects what was advertised when you queried it. The script checks the robot type card when available. Passing these checks means the declarations are compatible. You still need to check camera calibration, observation validity and suitability for the task. The program opens a real session and immediately closes it without inference. Use an assigned robot ID that is not already connected.
 
 ## Interpret failures
 

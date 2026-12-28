@@ -16,9 +16,9 @@ What the wrapper does:
 
 - poses: roboapi arms read and write the native flange centre as
   ``[x, y, z, qw, qx, qy, qz]``; ``RobotState``/``Command`` carry xyzw —
-  converted both ways and otherwise passed through untouched (no calibration
-  and no TCP offset here; frame mapping is the model card's business, the
-  RoboAPI bridge's task-frame step for instance).
+  converted both ways in the arm's native frame. The driver applies no
+  TCP offset. A calibrated task-frame conversion belongs in the device
+  integration or the dedicated RoboAPI bridge.
 - commands: ``eef_pose`` only — roboapi arms take pose targets and have no
   joint command path (``get_joints`` is read-only).
 - gripper: a roboapi Gripper's normalized opening (0 closed, 1 open) is the

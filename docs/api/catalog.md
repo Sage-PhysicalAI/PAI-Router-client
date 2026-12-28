@@ -17,14 +17,13 @@ Authorization: Api-Key YOUR_API_KEY
 | --- | --- |
 | `GET /v1/whoami` | The supplied key’s identity, binding, and visible routes |
 | `GET /v1/models` | `{"models": [...]}` containing routes visible to your key |
-| `GET /v1/models?embodiment=ID` | The visible list filtered by an advertised embodiment allow-list |
 | `GET /v1/models/MODEL_ID?embodiment=ID` | Model details and, for a standard inference route, its advertised contract |
 | `GET /v1/embodiments` | `{"embodiments": [...]}` containing embodiment cards |
 | `GET /v1/embodiments/ID` | One embodiment card |
 
-Use your integration's embodiment ID in both the detail request and the WebSocket URL. The list endpoint filters by the advertised allow-list. The detail endpoint can still return `200` with the default contract for an unrecognized embodiment. If you omit the embodiment, the detail response may use the first embodiment on the model card, while the session uses the base contract.
+Your API key determines which routes are visible. The gateway checks the robot’s capabilities against each model’s requirements during the handshake.
 
-Embodiment cards describe robot types. A card can exist without a compatible route visible to your key, and a compatible route can work without an embodiment card.
+Pose models can document the reference frame in `io.pose_frame` on the model card. Check how the driver maps observations and targets.
 
 ## Check your key {#check-your-key}
 
@@ -38,9 +37,9 @@ If `whoami` returns `404`, or returns `401` while `GET /v1/models` accepts the s
 
 ## Model fields
 
-A model list entry includes `id`, `display_name`, `act`, `embodiments`, `client_sdk`, `revision`, and `card_rev`. `live_robots`, when present, counts active standard robot sessions on the route. It does not report available capacity or acknowledge closure of a specific session. Some metadata may be `null`. Clients should accept responses that contain additional fields.
+A model list entry includes `id`, `display_name`, `act`, `client_sdk`, `revision`, and `card_rev`. `live_robots`, when present, counts active standard robot sessions on the route. It does not report available capacity or acknowledge closure of a specific session. Some metadata may be `null`. Clients should accept responses that contain additional fields.
 
-`act: true` identifies a route with the standard inference interface. The list can also include routes with `act: false`. Their details may omit `requires` and `provides`. Choose an `act: true` route for this API. `embodiments: null` means no explicit allow-list. Check compatibility before sending observations. In a standard route’s detail response, inspect:
+`act: true` identifies a route with the standard inference interface. The list can also include routes with `act: false`. Their details may omit `requires` and `provides`. Choose an `act: true` route for this API. Check compatibility before sending observations. In a standard route’s detail response, inspect:
 
 ```json
 {

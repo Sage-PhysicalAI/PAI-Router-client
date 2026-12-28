@@ -5,15 +5,26 @@ description: "Map camera roles, RGB encoding, image sizes, and preprocessing to 
 
 Assign each camera a role based on its viewpoint. Keep those assignments stable when reconnecting hardware: a device may change from camera 0 to camera 1, but `wrist_left` must still be the camera on the left arm.
 
-Standard roles are `front`, `top`, `left`, `right`, `wrist`, `wrist_left`, and `wrist_right`. Custom roles, such as `side_2` or `belly`, must match `^[a-z][a-z0-9_]{0,31}$`: a lowercase letter followed by up to 31 lowercase letters, digits, or underscores. A model uses a custom role only when its contract includes it.
+Use `front` for the main scene camera, `wrist` for a single arm's wrist, and `wrist_left` and `wrist_right` for a pair of wrists. A wrist-only route needs only its specified wrist. For a separate overhead or side view you can use a custom role such as `top` or `side_2`. Each custom name must match `^[a-z][a-z0-9_]{0,31}$`.
 
-Send an image for every role in `server.requires.images` at the requested `[height, width]`. Requirements vary by route and embodiment. Check custom-camera support against the contract from your assigned gateway; installing a newer SDK does not add camera inputs to an existing model.
+Set the same roles on the robot card and in the robot YAML. For example, the Quanta driver maps its SDK stream names to the following roles.
+
+```yaml
+cameras:
+  front: {kind: quanta, stream: head}
+  wrist_left: {kind: quanta, stream: left_wrist}
+  wrist_right: {kind: quanta, stream: right_wrist}
+```
+
+The gateway maps `front` to the model's native field via `adapter.images.front`. The transport size comes from `io.images.front.size`.
+
+Supply each role in `server.requires.images`. Fixed dimensions use `[height, width]`. If every role requests `any`, the client preserves each camera's resolution. Each raw or JPEG frame must fit within 1,166,400 pixels. A 1280 × 720 frame fits, while a 1920 × 1080 frame needs resizing before submission. Upgrade the client and gateway before using `any`.
 
 ## Negotiate camera roles
 
-Declare the cameras your robot actually has in `RobotHello.images`. The current `PolicyClient.connect()` offers standard roles and the custom roles requested by `server.requires.images`. The client leaves unrequested custom roles out of the handshake so robots with extra cameras can connect to older gateways. The high-level [Robot API](../sdk/robot.md) also sends only the images requested by the session.
+Declare every available camera role in `RobotHello.images`. Each role in `server.requires.images` must be present, in any order. For example, `front, wrist, top` can serve a route that requests `front, wrist`. A robot offering `front, wrist_left, wrist_right` still lacks `wrist`. Never duplicate a camera to fill a missing view.
 
-When implementing the protocol yourself, apply the same filtering before sending `robot_hello`: older gateways reject unfamiliar camera roles. Custom roles are camera identifiers; they do not add new robot state fields. For non-camera measurements, use [named sensors](sensors.md).
+The [Robot API](../sdk/robot.md) and `PolicyClient.request()` send only the images and image history the selected route requests. For non-camera measurements, use [named sensors](sensors.md).
 
 ## Prepare RGB frames
 
@@ -25,8 +36,8 @@ For a contract using letterboxing, the protocol helper preserves aspect ratio an
 from vla_maas_protocol import resize_with_pad
 
 images = {}
-for role, (height, width) in server.requires.images.items():
-    images[role] = resize_with_pad(rgb_frames[role], height, width)
+for role, size in server.requires.images.items():
+    images[role] = rgb_frames[role] if size == "any" else resize_with_pad(rgb_frames[role], *size)
 ```
 
 Supply `rgb_frames` as a mapping from roles to images. Get the training crop and viewpoint from your integration contact; the handshake only supplies dimensions. With the high-level client, `crop: [height, width]` in the [robot file](../sdk/robot-file.md) applies a center crop before the adapter resizes with padding. If the route expects different preprocessing, prepare the frames in your capture pipeline and confirm the resulting view matches the recorded training convention.

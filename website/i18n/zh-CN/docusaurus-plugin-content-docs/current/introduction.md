@@ -5,9 +5,9 @@ description: "将机器人应用接入托管的 Baigong 策略 API。"
 
 Baigong 提供机器人策略的推理服务。应用发送相机图像、机器人实测状态和任务指令，Baigong 返回一段动作目标。怎么检查这些目标、是否执行，由本地控制器决定。
 
-用于接入机器人的 Python SDK 位于 [PJ-EAI/MaaS-client](https://github.com/PJ-EAI/MaaS-client)，包含通信协议、驱动、相机和传感器组件，以及控制循环和测试工具。网关和模型在独立的 Baigong 服务端运行。安装 SDK 不会在本地安装模型，也不会开通模型路由的访问权限。
+用于接入机器人的 Python SDK 位于 [Sage-PhysicalAI/PAI-Router-client](https://github.com/Sage-PhysicalAI/PAI-Router-client)，包含通信协议、驱动、相机和传感器组件，以及控制循环和测试工具。网关和模型在独立的 Baigong 服务端运行。安装 SDK 不会在本地安装模型，也不会开通模型路由的访问权限。
 
-文档中的示例使用提交 `78f9b2ed595d5e64db47bfb80d7e00b5c259beb7` 中的 SDK。`vla-maas-robot` 和 `vla-maas-protocol` 的版本均为 `0.2.0`，采用 MIT 许可证。拿到客户端后，按[安装指南](installation.md)操作。
+`vla-maas-robot` 和 `vla-maas-protocol` 的版本均为 `0.3.0`，采用 MIT 许可证。拿到客户端后，按[安装指南](installation.md)操作。
 
 ## 请求流程
 
@@ -19,7 +19,7 @@ Baigong 提供机器人策略的推理服务。应用发送相机图像、机器
 
 推理使用持续打开的 WebSocket 连接，以二进制 MessagePack 消息传输兼容 NumPy 的数组。HTTP 接口用于查询可用模型和机器人类型（embodiment），不接收推理请求。
 
-用 [`Robot`](sdk/robot.md) 可以组装驱动、相机和传感器，管理连接并运行本地控制循环。如果应用已经负责采集观测和执行动作，可以用 [`PolicyClient`](sdk/policy-client.md) 处理网络通信。两者都使用 `maas-robot/1` 协议。
+用 [`Robot`](sdk/robot.md) 可以组装驱动、相机和传感器，管理连接并运行本地控制循环。如果应用已经负责采集观测和执行动作，可以用 [`PolicyClient`](sdk/policy-client.md) 处理网络通信。两者都使用 `maas-robot/2` 协议。
 
 ## 选择起点
 

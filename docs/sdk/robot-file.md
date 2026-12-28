@@ -47,7 +47,7 @@ safety:
 | `api_key` | None | Explicit key; prefer an environment reference |
 | `api_key_env` | None | Name of the environment variable containing the key |
 | `api_key_file` | None | Private file containing the key; relative paths are resolved from the YAML directory |
-| `request_timeout_s` | `5.0` | Timeout for receiving a protocol reply |
+| `request_timeout_s` | By route | Each handshake reply has a 5-second timeout. After a successful handshake, the client uses `ready.inference_timeout_s` for the selected model. Missing or invalid values fall back to 5 seconds. An explicit `request_timeout_s` takes precedence for every model and handshake. |
 
 The YAML loader resolves a nonempty `api_key` first, then the variable named by `api_key_env`, then `api_key_file`, then the key stored for `gateway.url` by [`robotctl login`](robotctl.md). If you omit `api_key_env` or its variable is unset, the loader checks the remaining sources. The loader does not look up `VLA_MAAS_API_KEY` by default. To use that variable in commands that read a robot file, set `api_key_env: VLA_MAAS_API_KEY`. If the loader returns no key, `Robot.from_config` can still pick up `VLA_MAAS_API_KEY` through the Python constructor. If you use a key file, put the key on its first nonempty line and make sure the current user can read it. On POSIX, give no permissions to the group or other users (for example, mode `600`). The loader rejects unreadable, empty or overly permissive files. Keep issued keys out of shared YAML files.
 
@@ -56,6 +56,23 @@ The YAML loader resolves a nonempty `api_key` first, then the variable named by 
 Camera roles and sensor names follow the [protocol vocabulary](messages.md). Camera `crop: [height, width]` applies a center crop before resizing to the model's requested dimensions. The adapter sends only requested camera roles and sensor channels. See [cameras](../guides/cameras.md) and [sensors](../guides/sensors.md).
 
 For the Quanta X1 Pro, the client source includes `packages/vla-maas-robot/robots/quanta_x1_pro.yaml` for vendor hardware and `quanta_x1_pro_mock.yaml` for an in-process simulation. Both use 12 joints and two gripper channels, left then right, with joint-position actions. The real driver defaults to `motion_enabled: false` and needs the vendor SDK and ROS 2 containers on the robot host; `quanta` cameras select the vendor's `head`, `left_wrist`, or `right_wrist` stream. The mock uses synthetic cameras and no vendor containers. It still needs Pillow if using the sample's JPEG setting. Check the sample route and gateway against your own access and model contract before using either file.
+
+## Test a custom robot with the mock driver
+
+Replace the `driver` block above with the action spaces, state and additional actions from your robot card.
+
+```yaml
+driver:
+  kind: mock
+  embodiment: lab_dual
+  dof: 12
+  modes: [bimanual_eef_pose]
+  state: [bimanual_eef_pose, gripper]
+  action_fields: [gripper]
+  gripper_channels: 2
+```
+
+Use `joint_pos`, `joint_vel` (mock values are zero), `eef_pose`, `bimanual_eef_pose` and `gripper` in `state`. Gripper observation and control are independent. For a read-only gripper, keep `gripper` in `state` and set `action_fields: []`. The mock driver does not support a mobile base. Use pose actions only in `dry_run`.
 
 ## RoboAPI {#roboapi}
 
@@ -74,7 +91,7 @@ The driver sends a sequence of targets to approach the configured pose. By defau
 
 `calibration.gripper.raw_range` gives closed and open values in driver units, defaulting to the driver's range. `invert` defaults to false. The adapter converts between the driver's values and the normalized opening used by the protocol. For a multichannel driver, the same range and inversion apply to every channel.
 
-`calibration.base_frame.xyz` and `.rpy` default to zero triples. They describe the arm base in the standard frame, in metres and roll/pitch/yaw radians. The transform applies to observed and commanded `eef_pose`. Use measured calibration and the correct physical tool reference.
+`calibration.base_frame.xyz` and `.rpy` default to zero triples. They describe the arm base in the standard frame, in metres and roll/pitch/yaw radians. The adapter applies this transform to single-arm `eef_pose` observations and its inverse to targets. For `bimanual_eef_pose`, each driver handles its own per-arm transforms. Use measured calibration and the correct physical tool reference.
 
 ## Control defaults
 

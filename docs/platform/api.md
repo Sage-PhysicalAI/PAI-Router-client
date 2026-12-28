@@ -42,7 +42,6 @@ Each model contains:
 | `checkpoint`, `model_type` | Labels for the current route |
 | `revision` | Current model revision; changes after an online replacement |
 | `card`, `card_rev` | Model card and contract revision |
-| `embodiments` | Supported robot types; empty means no restriction |
 | `act` | Whether the standard `/act` interface is available |
 | `backends`, `backends_up` | Backend count and healthy backend count |
 
@@ -55,7 +54,7 @@ curl -H "Authorization: Api-Key $VLA_MAAS_API_KEY" \
 
 Returns the model card, required camera roles and state fields, plus the action space, horizon and `control_hz` that `/act` provides.
 
-Filter by robot type with `/v1/models?embodiment=piper`. HTTP 200 with an empty list means this key has no match for that filter; querying a nonexistent route ID can return 404. The CLI lists standard routes by default; `robotctl models --gateway "$MAAS_GATEWAY" --all` also lists native routes.
+The CLI lists standard routes by default. Add `--all` to include native routes.
 
 ### Embodiment catalog
 
@@ -69,7 +68,7 @@ An embodiment card describes the DOF, executable action space, reportable state,
 ## Standard robot protocol (`/act`)
 
 ```text
-wss://gw.baigong.shlab.org.cn/v1/robot/<model>/act?robot_id=<id>[&embodiment=<type>]
+wss://pai-router.shlab.org.cn/gateway/v1/robot/<model>/act?robot_id=<id>[&embodiment=<type>]
 ```
 
 After connecting:
@@ -117,7 +116,7 @@ The in-site [protocol](../api/session.md) gives the handshake sequence and field
 ## Native OpenPI (`/openpi`)
 
 ```text
-wss://gw.baigong.shlab.org.cn/v1/robot/<model>/openpi
+wss://pai-router.shlab.org.cn/gateway/v1/robot/<model>/openpi
 ```
 
 Native OpenPI clients use this address. The gateway selects a backend per session and forwards frames unchanged. Exchange data according to the native client, authentication, observation keys and action columns that the route provides.

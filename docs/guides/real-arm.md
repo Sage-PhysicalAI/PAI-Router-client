@@ -40,7 +40,7 @@ robotctl init --gateway "$MAAS_GATEWAY" --model "$MAAS_MODEL" \
   --robot-id "$MAAS_ROBOT_ID" --driver piper --out robot.yaml --check-model
 ```
 
-`init` generates a starting file. With `--check-model`, it reports missing camera roles and catalog errors as warnings. It does not apply the contract or fail on those warnings. If detection finds no assigned cameras, the generated file can contain mock cameras. Verify the real devices behind every required role before running the arm. Review camera viewpoints and preprocessing, gripper range, joint order, supported modes, model rate, measured workspace and the approved home target. The Piper and ARX examples use `home_joints`. Confirm `safety.start_mode: dry_run`. For ARX, replace placeholder joint limits with confirmed values. See the [robot-file reference](../sdk/robot-file.md).
+`init` generates a starting file. With `--check-model`, it reports missing camera roles and catalog errors as warnings. It does not apply the contract or fail on those warnings. If detection finds no cameras for a real arm, configure them in the YAML. Use `--mock-cameras` only for simulation. Verify the real devices behind every required role before running the arm. Review camera viewpoints and preprocessing, gripper range, joint order, supported modes, model rate, measured workspace and the approved home target. The Piper and ARX examples use `home_joints`. Confirm `safety.start_mode: dry_run`. For ARX, replace placeholder joint limits with confirmed values. See the [robot-file reference](../sdk/robot-file.md).
 
 ## 4. Check components and inference before motion
 

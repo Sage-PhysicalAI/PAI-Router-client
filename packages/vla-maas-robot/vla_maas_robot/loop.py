@@ -21,7 +21,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from vla_maas_protocol import geometry as geo
@@ -109,7 +109,8 @@ def _blend(old: Command, new: Command, w: float) -> Command:
     else:
         target = (1 - w) * a + w * b
     gripper = new.gripper if old.gripper is None or new.gripper is None else (1 - w) * old.gripper + w * new.gripper
-    return Command(mode=new.mode, target=target, gripper=gripper, meta=new.meta)
+    # Blend the arms only. The new row owns its absolute navigation target.
+    return replace(new, target=target, gripper=gripper)
 
 
 class ChunkQueue:
@@ -204,6 +205,8 @@ class ControlLoop:
         self.safety.joint_target_limiter = getattr(driver, "joint_target_limiter", None)
         provides = client.server.provides if client.server else None
         cfg.validate_retime()
+        if cfg.retime_bimanual_eef and provides is not None and "base_pose" in provides.fields:
+            raise ValueError("retime_bimanual_eef cannot insert rows for base_pose actions")
         if cfg.retime_bimanual_eef and (
             not driver.spec.has_bimanual_eef_pose or provides is None or provides.space != "bimanual_eef_pose"
         ):
@@ -224,7 +227,8 @@ class ControlLoop:
             self.in_flight = 1
 
     def _frames(self, stats: EpisodeStats, state_t: float) -> dict:
-        frames = {role: cam.read() for role, cam in self.cameras.items()}
+        roles = self.adapter.server.requires.images if self.adapter.server else self.cameras
+        frames = {role: cam.read() for role, cam in self.cameras.items() if role in roles}
         if any((state_t - t) * 1e3 > self.cfg.max_frame_skew_ms for t, _ in frames.values()):
             stats.frame_skew_warnings += 1
         return frames
@@ -487,6 +491,7 @@ class ControlLoop:
                     "tick", tick=tick, state_t=state.t, chunk_seq=active_chunk,
                     joint_pos=state.joint_pos, measured_gripper=state.gripper,
                     measured_bimanual_eef_pose=state.bimanual_eef_pose,
+                    measured_base_pose=state.base_pose,
                     driver=self.driver.trace_state() if trace is not None else {},
                     queued_target=None if queued is None else queued.target,
                     queued_gripper=None if queued is None else queued.gripper,
@@ -494,6 +499,7 @@ class ControlLoop:
                     ramped_gripper=None if cmd is None else cmd.gripper,
                     filtered_target=None if safe is None else safe.target,
                     filtered_gripper=None if safe is None else safe.gripper,
+                    filtered_base_pose=None if safe is None else safe.base_pose,
                     retime={} if queued is None else {
                         key.removeprefix("retime_"): value for key, value in queued.meta.items()
                         if key.startswith("retime_")

@@ -37,7 +37,7 @@ version = "0.1.0"
 description = "VLA MaaS robot client plugin: {name} driver, camera and sensor"
 requires-python = ">=3.10"
 # Your vendor SDK goes here too. Never add vllm, torch or the gateway: this runs on the robot PC.
-dependencies = ["vla-maas-robot>=0.2,<0.3", "numpy"]
+dependencies = ["vla-maas-robot>=0.3,<0.4", "numpy"]
 
 [project.optional-dependencies]
 test = ["pytest"]
@@ -201,7 +201,7 @@ def test_kind_resolves_through_the_entry_point():
         f"robots/{name}.yaml": f'''# Robot file for a {name} arm. Start in dry_run; see the vla-maas-robot README.
 robot_id: {name}-01
 gateway:
-  url: wss://gw.baigong.shlab.org.cn
+  url: wss://pai-router.shlab.org.cn/gateway
   model: pi05_{name}
   api_key_env: VLA_MAAS_API_KEY
 driver:

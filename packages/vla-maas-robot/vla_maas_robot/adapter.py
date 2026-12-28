@@ -15,8 +15,9 @@ from dataclasses import dataclass
 import numpy as np
 from vla_maas_protocol import RobotHello, ServerHello, encode_jpeg, resize_with_pad
 from vla_maas_protocol import geometry as geo
+from vla_maas_protocol.messages import state_value_problems, validate_action_fields, validate_image_size
 
-from vla_maas_robot.driver import Command, RobotSpec, RobotState
+from vla_maas_robot.driver import Command, RobotSpec, RobotState, validate_base_pose
 
 # protocol eef_pose width: xyz (m) + quaternion xyzw
 _EEF_WIDTH = 3 + geo.rotation_dim("quat")
@@ -80,7 +81,9 @@ class RobotAdapter:
             image_encodings=["raw", "jpeg"] if jpeg else ["raw"],
             sensors=dict(self.sensors),
             field_dims=self.spec.field_dims(),
-            pose_frames=dict(self.spec.pose_frames),
+            simulation=self.spec.simulation,
+            ik_profile=self.spec.ik_profile,
+            action_fields=self.spec.action_fields(),
         )
 
     def configure(self, server: ServerHello) -> None:
@@ -112,11 +115,18 @@ class RobotAdapter:
 
     # -- frames ---------------------------------------------------------------
 
+    def _prepare_image(self, role: str, frame: np.ndarray) -> np.ndarray:
+        size = self.server.requires.images.get(role) if self.server is not None else None
+        if size == "any":
+            validate_image_size(size, *frame.shape[:2])
+        elif size is not None:
+            frame = resize_with_pad(frame, *size)
+        return frame
+
     def encode_image(
         self, role: str, frame: np.ndarray, jpeg_quality: int | None = None
     ) -> dict | np.ndarray:
-        if self.server is not None and role in self.server.requires.images:
-            frame = resize_with_pad(frame, *self.server.requires.images[role])
+        frame = self._prepare_image(role, frame)
         return encode_jpeg(frame, jpeg_quality) if jpeg_quality else np.ascontiguousarray(frame).copy()
 
     def build_obs(
@@ -135,26 +145,31 @@ class RobotAdapter:
         sizes = self.server.requires.images if self.server else {}
         images = {}
         for role, (_, frame) in frames.items():
-            if role in sizes:
-                frame = resize_with_pad(frame, *sizes[role])
-            elif self.server is not None:
+            if self.server is not None and role not in sizes:
                 continue  # the model does not use this camera; do not send it
+            frame = self._prepare_image(role, frame)
             images[role] = encode_jpeg(frame, jpeg_quality) if jpeg_quality else np.ascontiguousarray(frame)
+        # Check raw driver values before clipping grippers or normalizing rotations.
+        raw = {name: value for name in self.spec.state_fields() if (value := getattr(state, name)) is not None}
+        if problems := state_value_problems(raw):
+            raise ValueError("; ".join(problems))
         std_state = {}
-        if self.spec.advertise_joint_state:
+        if "joint_pos" in raw:
             std_state["joint_pos"] = np.asarray(state.joint_pos, dtype=np.float32)
-        if self.spec.advertise_joint_state and state.joint_vel is not None:
+        if "joint_vel" in raw:
             std_state["joint_vel"] = np.asarray(state.joint_vel, dtype=np.float32)
-        if state.eef_pose is not None:
+        if "eef_pose" in raw:
             if self.spec.simulation and self.spec.embodiment == "libero_panda":
                 # The native adapter computes OpenPI's axis-angle before the
                 # final float32 state cast; keep the original quaternion here.
                 std_state["eef_pose"] = np.asarray(state.eef_pose).copy()
             else:
                 std_state["eef_pose"] = self.pose_to_std(np.asarray(state.eef_pose)).astype(np.float32)
-        if state.bimanual_eef_pose is not None:
+        if "bimanual_eef_pose" in raw:
             std_state["bimanual_eef_pose"] = geo.validate_bimanual_pose(state.bimanual_eef_pose).astype(np.float32)
-        if state.gripper is not None:
+        if self.spec.has_base_pose:
+            std_state["base_pose"] = validate_base_pose(state.base_pose, dtype=np.float32).copy()
+        if "gripper" in raw:
             std_state["gripper"] = np.asarray(self.gripper_to_std(state.gripper), dtype=np.float32).reshape(-1)
             if std_state["gripper"].shape != (self.spec.gripper_channels,):
                 raise ValueError(
@@ -234,26 +249,38 @@ class RobotAdapter:
             raise ValueError(f"{space} actions have width {arm.shape[1]}, expected {width}")
         if not np.isfinite(arm).all():
             raise ValueError(f"{space} actions contain NaN or Inf")
+        base = None
+        if "base_pose" in actions:
+            if space == "libero_osc" or not self.spec.base_pose_writable:
+                raise ValueError("driver cannot execute base_pose actions in this mode")
+            if provides is not None and "base_pose" not in provides.fields:
+                raise ValueError("base_pose actions were not declared in the server handshake")
+            base = validate_base_pose(actions["base_pose"], rows=len(arm))
         grip = actions.get("gripper")
         if space == "libero_osc" and grip is not None:
             raise ValueError("libero_osc embeds its gripper control in column 7")
         channels = self.spec.gripper_channels
         if grip is not None:
             grip = np.asarray(grip, dtype=np.float64)
-            if grip.ndim != 2 or grip.shape[0] != len(arm) or grip.shape[1] < channels:
+            if "gripper" not in self.spec.action_fields():
+                raise ValueError("driver cannot execute gripper actions")
+            if grip.shape != (len(arm), channels):
                 raise ValueError(f"gripper actions have shape {grip.shape}, expected ({len(arm)}, {channels})")
-            grip = grip[:, 0] if channels == 1 else grip[:, :channels]
+            grip = grip[:, 0] if channels == 1 else grip
             if not np.isfinite(grip).all():
                 raise ValueError("gripper actions contain NaN or Inf")
         if space == "eef_pose":
             arm = np.stack([self.pose_from_std(row) for row in arm])
         elif space == "bimanual_eef_pose":
             arm = np.stack([geo.validate_bimanual_pose(row) for row in arm])
+        if provides is not None:
+            validate_action_fields(actions, provides)
         return [
             Command(
                 mode=space,
                 target=row,
-                gripper=None if grip is None or not self.spec.has_gripper else self.gripper_from_std(grip[i]),
+                gripper=None if grip is None else self.gripper_from_std(grip[i]),
+                base_pose=None if base is None else base[i].copy(),
             )
             for i, row in enumerate(arm)
         ]
