@@ -6,15 +6,16 @@ import json
 import threading
 import time
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
-from vla_maas_protocol import Provides, Requirements, ServerHello
+from vla_maas_protocol import ProtocolError, Provides, Requirements, ServerHello, compatibility_problems, error, packb
 from vla_maas_robot.adapter import Calibration, RobotAdapter
 from vla_maas_robot.cameras import MockCamera, make_camera
-from vla_maas_robot.client import act_url
+from vla_maas_robot.client import PolicyClient, act_url
 from vla_maas_robot.config import load_robot_config
-from vla_maas_robot.driver import Command, RobotState, make_driver
+from vla_maas_robot.driver import Command, FunctionDriver, RobotState, make_driver, make_spec
 from vla_maas_robot.drivers.mock import MockDriver
 from vla_maas_robot.loop import ChunkQueue, ControlLoop, LoopConfig
 from vla_maas_robot.safety import SafetyConfig, SafetyError, SafetyFilter
@@ -47,8 +48,31 @@ def test_act_url():
         "wss://gw.example.com/v1/robot/pi05/act?robot_id=piper-01&embodiment=piper"
     )
     assert act_url("127.0.0.1:9000", "m", "r") == "ws://127.0.0.1:9000/v1/robot/m/act?robot_id=r"
+    assert PolicyClient("https://gw.example.com/team/gateway/", "m", "r", None).url == (
+        "wss://gw.example.com/team/gateway/v1/robot/m/act?robot_id=r"
+    )
     with pytest.raises(ValueError):
         act_url("ftp://x", "m", "r")
+
+
+def test_policy_request_ids_on_actions_and_errors():
+    client = PolicyClient("ws://unused", "m", "r", None)
+    client._ws = Mock()
+    obs = {"type": "obs", "seq": 1}
+    actions = {"type": "actions", "seq": 1, "request_id": "a" * 32}
+    client._ws.recv.return_value = packb(actions)
+    assert client.request(obs) == actions
+    client._ws.send.assert_called_once_with(packb(obs))
+
+    request_id = "b" * 32
+    failure = error("bad_obs", "Invalid observation", ["missing image 'front'"])
+    client._ws.recv.return_value = packb({**failure, "request_id": request_id})
+    with pytest.raises(ProtocolError) as caught:
+        client.request({"type": "obs", "seq": 2})
+    assert caught.value.request_id == request_id
+    assert caught.value.code == "bad_obs" and caught.value.provider_error is None
+    assert caught.value.problems == failure["problems"]
+    assert str(caught.value) == f"bad_obs: Invalid observation (missing image 'front') [request_id={request_id}]"
 
 
 def test_adapter_obs_and_commands():
@@ -270,6 +294,97 @@ class FakeClient:
             "server_ms": 1.0,
             "actions": {"joint_pos": target.astype(np.float32), "gripper": np.ones((h, 1))},
         }
+
+
+def _mobile_spec(**kwargs):
+    return make_spec("mobile", 6, [[-2, 2]] * 6, 2, has_eef_pose=False, **kwargs)
+
+
+def test_base_pose_capabilities_are_independent_and_off_by_default():
+    fixed = RobotAdapter(_mobile_spec(), [])
+    read = RobotAdapter(_mobile_spec(has_base_pose=True), [])
+    write = RobotAdapter(_mobile_spec(base_pose_writable=True), [])
+    server = ServerHello("mobile", Requirements(state=["base_pose"]), Provides(fields=["joint_pos", "base_pose"]))
+    for adapter, reports, executes in [(fixed, False, False), (read, True, False), (write, False, True)]:
+        hello = adapter.hello("robot", False)
+        assert ("base_pose" in hello.state) == reports
+        assert ("base_pose" in hello.action_fields) == executes
+        assert hello.action_spaces == ["joint_pos"] and hello.field_dims == {}
+        assert len(compatibility_problems(server, hello)) == 2 - reports - executes
+    with pytest.raises(ValueError, match="booleans"):
+        _mobile_spec(base_pose_writable="false")
+    with pytest.raises(ValueError, match="hold"):
+        FunctionDriver(write.spec, Mock(), Mock())
+    msg = {"space": "joint_pos", "actions": {"joint_pos": np.zeros((1, 6)), "base_pose": np.zeros((1, 3))}}
+    for adapter in (fixed, read):
+        with pytest.raises(ValueError, match="base_pose"):
+            adapter.to_commands(msg)
+        with pytest.raises(SafetyError, match="base_pose"):
+            SafetyFilter(adapter.spec, SafetyConfig(), 10).filter(
+                Command("joint_pos", np.zeros(6), base_pose=np.zeros(3)), RobotState(0, np.zeros(6))
+            )
+    write.configure(ServerHello("arm", Requirements(), Provides(fields=["joint_pos"])))
+    with pytest.raises(ValueError, match="base_pose"):
+        write.to_commands(msg)
+    del msg["actions"]["base_pose"]
+    assert write.to_commands(msg)[0].base_pose is None
+    write.configure(server)
+    with pytest.raises(ValueError, match="base_pose"):
+        write.to_commands(msg)
+
+
+@pytest.mark.parametrize("bad", [None, np.zeros(2), np.zeros((1, 3)), np.array([0., 1., np.inf])])
+def test_base_pose_rejects_missing_or_invalid_feedback(bad):
+    adapter = RobotAdapter(_mobile_spec(has_base_pose=True), [])
+    state = RobotState(0, np.zeros(6), base_pose=bad)
+    with pytest.raises(ValueError, match="base_pose"):
+        adapter.build_obs(state, {}, seq=0, instruction="", episode_id="e")
+    with pytest.raises(SafetyError, match="base_pose"):
+        SafetyFilter(adapter.spec, SafetyConfig(), 10).check_state(state)
+
+
+@pytest.mark.parametrize("bad", [np.zeros(3), np.zeros((1, 3)), np.zeros((2, 6)), np.full((2, 3), np.nan)])
+def test_base_pose_actions_match_arm_rows_and_fixed_width(bad):
+    adapter = RobotAdapter(_mobile_spec(base_pose_writable=True), [])
+    with pytest.raises(ValueError, match="base_pose"):
+        adapter.to_commands({"space": "joint_pos", "actions": {"joint_pos": np.zeros((2, 6)), "base_pose": bad}})
+
+
+@pytest.mark.parametrize("mode", ["dry_run", "live"])
+def test_base_pose_loop_keeps_absolute_targets_through_arm_ramp_and_smoothing(mode):
+    measured = np.array([1.0, -2.0, 3.14])
+    targets = np.array([[1.01, -2.0, 3.14], [1.02, -2.0, -3.14]])
+    sent, hold = [], Mock()
+    driver = FunctionDriver(
+        _mobile_spec(has_base_pose=True, base_pose_writable=True),
+        lambda: RobotState(time.monotonic(), np.zeros(6), gripper=1.0, base_pose=measured), sent.append, hold,
+    )
+    server = _server(horizon=2)
+    server.requires.images = {}
+    server.requires.state.append("base_pose")
+    server.provides.fields.append("base_pose")
+    adapter = RobotAdapter(driver.spec, [])
+    adapter.configure(server)
+    assert not compatibility_problems(server, adapter.hello("robot", False))
+
+    class MobilePolicy(FakeClient):
+        def request(self, obs):
+            reply = super().request(obs)
+            reply["actions"]["base_pose"] = targets
+            return reply
+
+    client = MobilePolicy(server)
+    safety = SafetyFilter(driver.spec, SafetyConfig(start_mode=mode), 50)
+    loop = ControlLoop(driver, {}, adapter, safety, client, LoopConfig(prefetch_threshold=0, ramp_s=.5, smoothing=.5))
+    stats = loop.run_episode("move", max_steps=2)
+    np.testing.assert_allclose(client.requests[0]["state"]["base_pose"], measured)
+    assert stats.stopped is None and safety.stats.commands == 2
+    if mode == "dry_run":
+        assert sent == []
+    else:
+        np.testing.assert_array_equal([cmd.base_pose for cmd in sent], targets)
+        assert all(cmd.mode == "joint_pos" and cmd.gripper == 1.0 for cmd in sent)
+        hold.assert_called_once_with()
 
 
 def _loop(client, mode="live", **control):
@@ -611,3 +726,203 @@ def test_home_preflight_precedes_startup(monkeypatch):
     monkeypatch.setattr(_HomeRecorder, "prepare_run", lambda *args: pytest.fail("startup before home validation"))
     with pytest.raises(ValueError, match="home missing"):
         _run(monkeypatch, home_first=True, mode="slow")
+
+
+@pytest.mark.parametrize("quality", [None, 87])
+def test_adapter_any_images_preserve_resolution_and_reject_oversize(quality):
+    from vla_maas_protocol import decode_image
+
+    if quality is not None:
+        pytest.importorskip("PIL")
+    driver = MockDriver()
+    adapter = RobotAdapter(driver.spec, ["front", "wrist"])
+    server = ServerHello("native", Requirements(images={"front": "any", "wrist": "any"}), Provides())
+    adapter.configure(server)
+    frames = {"front": (0., np.zeros((720, 1280, 3), np.uint8)), "wrist": (0., np.zeros((480, 640, 3), np.uint8))}
+    options = dict(seq=1, instruction="", episode_id="e", jpeg_quality=quality)
+    obs = adapter.build_obs(driver.read_state(), frames, **options)
+    for role, (_, frame) in frames.items():
+        assert decode_image(obs["images"][role]).shape == frame.shape
+        assert decode_image(adapter.encode_image(role, frame, quality)).shape == frame.shape
+    frames["wrist"] = (0., np.zeros((1081, 1080, 3), np.uint8))
+    with pytest.raises(ValueError, match="pixels"):
+        adapter.build_obs(driver.read_state(), frames, **options)
+    with pytest.raises(ValueError, match="pixels"):
+        adapter.encode_image("wrist", frames["wrist"][1], quality)
+
+
+def test_custom_dual_mock_any_client_and_action_width():
+    from vla_maas_robot.client import PolicyClient
+    from vla_maas_robot.testing import MockGateway
+
+    driver = MockDriver(embodiment="lab_dual", dof=12, gripper_channels=2)
+    adapter = RobotAdapter(driver.spec, ["front"])
+    with MockGateway(images={"front": "any"}) as gateway:
+        gateway.server.requires = Requirements(images={"front": "any"}, state=["joint_pos", "gripper"],
+                                               dof=12, field_dims={"gripper": 2}, sim_only=True)
+        client = PolicyClient(gateway.url, "mock", "lab-01", None)
+        try:
+            adapter.configure(client.connect(adapter.hello("lab-01", jpeg=False)))
+            frames = {"front": (0., np.zeros((12, 15, 3), np.uint8))}
+            obs = adapter.build_obs(driver.read_state(), frames, seq=1, instruction="", episode_id="e")
+            assert obs["state"]["joint_pos"].shape == (12,)
+            assert obs["state"]["gripper"].shape == (2,)
+            with pytest.raises(ValueError, match="exceeds"):
+                client.request({**obs, "images": {"front": np.zeros((1080, 1920, 3), np.uint8)}})
+            reply = client.request(obs)
+            assert [msg["type"] for msg in gateway.received] == ["robot_hello", "obs"]
+            command = adapter.to_commands(reply)[0]
+            driver.command(command)
+            np.testing.assert_allclose(driver.read_state().gripper, [0.08, 0.08])
+            reply["actions"]["gripper"] = np.zeros((len(reply["actions"]["joint_pos"]), 3))
+            with pytest.raises(ValueError, match="gripper actions have shape"):
+                adapter.to_commands(reply)
+        finally:
+            client.close()
+
+
+def test_custom_dual_mock_pose_dry_run(monkeypatch):
+    from types import SimpleNamespace
+
+    from vla_maas_robot.client import PolicyClient
+    from vla_maas_robot.testing import MockGateway
+
+    space = "bimanual_eef_pose"
+    clock = SimpleNamespace(monotonic=lambda: now)
+    now = 0.
+    monkeypatch.setattr("vla_maas_robot.drivers.mock.time", clock)
+    driver = make_driver({"kind": "mock", "embodiment": "lab_dual", "dof": 7, "left_dof": 4,
+                          "gripper_channels": 2, "modes": ["joint_pos", space]})
+    adapter = RobotAdapter(driver.spec, ["front", "wrist_left", "wrist_right"])
+    # Move only the first joint of the right arm. The left pose must stay fixed.
+    initial = driver.read_state().bimanual_eef_pose
+    driver.command(_cmd([0, 0, 0, 0, 0.5, 0, 0]))
+    now = 1.
+    state = driver.read_state()
+    np.testing.assert_allclose(state.bimanual_eef_pose[:7], initial[:7])
+    assert state.bimanual_eef_pose[8] > initial[8]
+    with MockGateway(space=space, images={role: "any" for role in adapter.roles}, horizon=1) as gw:
+        gw.server.requires.field_dims = {"gripper": 2}
+        client = PolicyClient(gw.url, "mock", "lab-01", None, "lab_dual")
+        try:
+            adapter.configure(client.connect(adapter.hello("lab-01", jpeg=False)))
+            images = {role: (now, np.zeros((12, 16, 3), np.uint8)) for role in adapter.roles}
+            obs = adapter.build_obs(state, images, seq=1, instruction="hold", episode_id="e")
+            command, = adapter.to_commands(client.request(obs))
+            assert command.mode == space and command.target.shape == (14,)
+            np.testing.assert_allclose(command.target, state.bimanual_eef_pose)
+            np.testing.assert_allclose(command.gripper, [0.08, 0.08])
+            with pytest.raises(ValueError, match="joint_pos only"):
+                driver.command(command)
+        finally:
+            client.close()
+
+
+@pytest.mark.parametrize("space, arms", [("eef_pose", 1), ("bimanual_eef_pose", 2)])
+@pytest.mark.parametrize("extras", [[], ["gripper"]])
+def test_mock_pose_control_keeps_local_feedback_without_reporting_it(space, arms, extras):
+    driver = MockDriver(dof=6 * arms, modes=[space], gripper_channels=arms,
+                        state=["joint_pos"], action_fields=extras)
+    adapter = RobotAdapter(driver.spec, [])
+    hello = adapter.hello("arm", jpeg=False)
+    assert hello.state == ["joint_pos"] and hello.action_fields == extras
+    adapter.configure(ServerHello("pose", Requirements(state=["joint_pos"]),
+                                  Provides(space=space, fields=[space, *extras], horizon=1, control_hz=20)))
+    state = driver.read_state()
+    assert getattr(state, space).shape == (7 * arms,)
+    from vla_maas_robot.robotctl import _task_state
+    assert list(_task_state(driver)) == ["joint_pos"]
+    obs = adapter.build_obs(state, {}, seq=1, instruction="hold", episode_id="e")
+    assert list(obs["state"]) == ["joint_pos"]
+    actions = {space: getattr(state, space)[None, :]}
+    if extras:
+        actions["gripper"] = np.ones((1, arms))
+    cmd, = adapter.to_commands({"space": space, "actions": actions})
+    safety = SafetyFilter(driver.spec, SafetyConfig(start_mode="dry_run"), 20)
+    safe = safety.filter(cmd, state)
+    np.testing.assert_allclose(safe.target, getattr(state, space))
+    assert (safe.gripper is not None) == bool(extras)
+
+
+def test_mock_pose_state_is_independent_of_command_modes():
+    single = MockDriver()
+    assert single.spec.has_eef_pose and not single.spec.has_bimanual_eef_pose
+    assert "eef_pose" in RobotAdapter(single.spec, []).hello("single", False).state
+    dual = MockDriver(dof=12, left_dof=6)
+    hello = RobotAdapter(dual.spec, []).hello("dual", False)
+    assert hello.action_spaces == ["joint_pos"] and "bimanual_eef_pose" in hello.state
+    with pytest.raises(ValueError, match="left_dof"):
+        MockDriver(dof=6, left_dof=6)
+
+
+def test_readonly_gripper_offers_state_without_commands():
+    driver = MockDriver()
+    driver.spec.gripper_writable = False
+    adapter = RobotAdapter(driver.spec, [])
+    hello = adapter.hello("read-only", jpeg=False)
+    assert "gripper" in hello.state and hello.action_fields == []
+    with pytest.raises(ValueError, match="cannot execute gripper"):
+        adapter.to_commands({"space": "joint_pos", "actions": {"joint_pos": np.zeros((1, 6)), "gripper": np.ones((1, 1))}})
+
+
+@pytest.mark.parametrize("field", ["joint_pos", "joint_vel", "eef_pose", "bimanual_eef_pose", "gripper"])
+@pytest.mark.parametrize("bad", [np.inf, -np.inf, np.nan])
+def test_adapter_and_policy_client_reject_nonfinite_state_before_clipping_or_send(field, bad):
+    driver = MockDriver(state=[field])
+    adapter = RobotAdapter(driver.spec, [])
+    state = driver.read_state()
+    value = np.asarray(getattr(state, field)).copy()
+    value.flat[0] = bad
+    setattr(state, field, value)
+    with pytest.raises(ValueError, match=field):
+        adapter.build_obs(state, {}, seq=1, instruction="go", episode_id="e")
+
+    client = PolicyClient("ws://unused", "m", "r", None)
+    client._ws = Mock()
+    with pytest.raises(ValueError, match=field):
+        client.request({"type": "obs", "state": {field: value}})
+    client._ws.send.assert_not_called()
+
+
+def test_missing_gripper_rejected_only_when_promised_in_handshake():
+    client = PolicyClient("ws://unused", "m", "r", None)
+    client._ws = Mock()
+    client.server = _server()
+    adapter = RobotAdapter(MockDriver(dof=6).spec, [])
+    adapter.configure(client.server)
+    reply = {"type": "actions", "space": "joint_pos", "actions": {"joint_pos": np.zeros((1, 6))}}
+    client._ws.recv.return_value = packb(reply)
+    obs = {"type": "obs", "images": {"front": np.zeros((64, 64, 3), np.uint8)}}
+    with pytest.raises(ValueError, match="missing 'gripper'"):
+        client.request(obs)
+    with pytest.raises(ValueError, match="missing 'gripper'"):
+        adapter.to_commands(reply)
+    client.server.provides.fields = ["joint_pos"]
+    assert adapter.to_commands(client.request(obs))[0].gripper is None
+
+
+@pytest.mark.parametrize(("state", "actions"), [
+    (["joint_pos"], []),
+    (["joint_vel", "gripper"], []),
+    (["bimanual_eef_pose"], ["gripper"]),
+    (["bimanual_eef_pose", "gripper"], ["gripper"]),
+])
+def test_mock_state_and_gripper_controls_are_independent(state, actions):
+    from vla_maas_robot.testing import check_driver
+
+    driver = make_driver({"kind": "mock", "dof": 12, "gripper_channels": 2, "state": state, "action_fields": actions})
+    adapter = RobotAdapter(driver.spec, [])
+    hello = adapter.hello("arm", jpeg=False)
+    assert not hello.problems()
+    assert hello.state == state and hello.action_fields == actions
+    obs = adapter.build_obs(driver.read_state(), {}, seq=1, instruction="go", episode_id="e")
+    assert set(obs["state"]) == set(state)
+    assert all(r.ok for r in check_driver(driver, reads=1))
+
+
+@pytest.mark.parametrize("field", ["state", "action_fields", "modes"])
+def test_mock_rejects_unsupported_base_and_duplicate_fields(field):
+    with pytest.raises(ValueError, match="base_pose"):
+        MockDriver(**{field: ["base_pose"]})
+    with pytest.raises(ValueError, match="duplicate"):
+        MockDriver(**{field: ["gripper", "gripper"]})

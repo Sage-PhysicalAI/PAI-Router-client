@@ -7,7 +7,7 @@ This page starts from an existing MaaS-client checkout. You verify the key and f
 
 ## 1. Prepare the key and gateway address
 
-Sign in to [Access setup](https://baigong.shlab.org.cn/setup), select the current organization, and open **API settings** to get the gateway address. An existing key works as is; copy a new key when you create it. Run the next commands in the same Bash terminal and enter the organization gateway address and key when prompted.
+Sign in to [Access setup](https://pai-router.shlab.org.cn/setup), select the current organization, and open **API settings** to get the gateway address. An existing key works as is; copy a new key when you create it. Run the next commands in the same Bash terminal and enter the organization gateway address and key when prompted.
 
 ```bash
 read -r -p 'Organization gateway: ' MAAS_GATEWAY
@@ -42,11 +42,13 @@ Check `tenant`, `status` and `robot_id`. If the key is bound to a robot, use the
 
 ## 4. Pick a route for the simulated arm
 
+Inspect a candidate route from the previous step. This example uses `pi05_mock`. Substitute a route ID from your list.
+
 ```bash
-robotctl models --gateway "$MAAS_GATEWAY" --embodiment mock
+robotctl models --gateway "$MAAS_GATEWAY" --model pi05_mock
 ```
 
-A matching row starts with the route ID and lists `robot types: mock` or an embodiment list that includes `mock`. If the terminal prints `no /act model route this key may use for embodiment 'mock'`, the query succeeded but found no compatible route; the exit code can still be 0.
+The default simulated arm provides `front` and `wrist` views, six joint positions and one gripper channel. It accepts joint position and gripper commands. Compare these capabilities with `requires` and `provides`, then verify the handshake with `robotctl check` below.
 
 - **You found a matching route.** Enter the route ID from the start of the row and the robot ID confirmed in the previous step, then generate the configuration.
 - **No matching route.** Run `make demo` in the repository root to check local send/receive as described in [Hardware-free testing](../guides/testing.md). To verify live actions, give the service operator the organization, robot type and task, and confirm the authorized route and a matching sample observation. The client repository's `docs/tutorials/maas-101.md` includes a recorded six-axis Piper observation and a single-frame script for the Piper contract it specifies.

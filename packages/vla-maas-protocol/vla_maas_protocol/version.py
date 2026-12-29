@@ -9,7 +9,7 @@ the cloud side can be upgraded independently.
 from __future__ import annotations
 
 PROTOCOL_NAME = "maas-robot"
-PROTOCOL_MAJOR = 1
+PROTOCOL_MAJOR = 2
 PROTOCOL = f"{PROTOCOL_NAME}/{PROTOCOL_MAJOR}"
 
 

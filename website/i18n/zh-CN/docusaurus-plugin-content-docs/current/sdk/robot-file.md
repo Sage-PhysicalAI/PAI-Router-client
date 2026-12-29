@@ -47,7 +47,7 @@ safety:
 | `api_key` | 无 | 显式密钥；建议使用环境变量引用 |
 | `api_key_env` | 无 | 存储密钥的环境变量名称 |
 | `api_key_file` | 无 | 存储密钥的私有文件；相对路径以 YAML 所在目录为准 |
-| `request_timeout_s` | `5.0` | 接收协议响应的超时时间 |
+| `request_timeout_s` | 按路由 | 客户端默认等待每条握手响应 5 秒。握手成功后，客户端使用当前模型的 `ready.inference_timeout_s`。字段缺失或无效时回退到 5 秒。显式设置的 `request_timeout_s` 在所有模型和握手过程中均优先。 |
 
 YAML 加载器按以下顺序查找：非空的 `api_key`、`api_key_env` 指定的环境变量、`api_key_file`，最后是 [`robotctl login`](robotctl.md) 为 `gateway.url` 保存的密钥。没写 `api_key_env`，或者指定的环境变量未设置时，加载器会继续查找后续来源。它不会自动读取 `VLA_MAAS_API_KEY`。如果希望读取机器人配置的命令使用这个变量，请设置 `api_key_env: VLA_MAAS_API_KEY`。加载器未找到密钥时，`Robot.from_config` 仍可通过 Python 构造函数读取 `VLA_MAAS_API_KEY`。如果用密钥文件，请把密钥放在第一个非空行，并确保当前用户能读取。在 POSIX 上，文件不得给所属组或其他用户任何权限，例如可设为 `600`。文件不可读、为空或权限过宽时，加载器会报错。请勿将已签发的密钥存入共享 YAML 文件。
 
@@ -56,6 +56,23 @@ YAML 加载器按以下顺序查找：非空的 `api_key`、`api_key_env` 指定
 相机角色和传感器名称遵循[协议词汇](messages.md)。设置 `crop: [height, width]` 后，客户端会先从相机图像中央裁剪，再缩放到模型要求的尺寸。适配器仅发送所需的相机角色和传感器通道。详见[相机](../guides/cameras.md)和[传感器](../guides/sensors.md)。
 
 客户端源码提供两个 Quanta X1 Pro 示例：`packages/vla-maas-robot/robots/quanta_x1_pro.yaml` 用于厂商硬件，`quanta_x1_pro_mock.yaml` 用于进程内模拟。两者均使用 12 个关节、两个夹爪通道，均先左后右，动作空间为关节位置。真实硬件的驱动默认设为 `motion_enabled: false`，需要在机器人主机运行厂商 SDK 和 ROS 2 容器。`quanta` 相机可以选用 `head`、`left_wrist` 或 `right_wrist` 视频流。模拟配置使用合成图像，不需要厂商容器。如果保留示例中的 JPEG 设置，仍需安装 Pillow。使用前请根据自己的访问权限和模型契约核对示例中的路由和网关。
+
+## 用模拟驱动核对自定义机型
+
+在上面的配置中替换 `driver`，按机型卡填写动作空间、可上报状态和附加动作。
+
+```yaml
+driver:
+  kind: mock
+  embodiment: lab_dual
+  dof: 12
+  modes: [bimanual_eef_pose]
+  state: [bimanual_eef_pose, gripper]
+  action_fields: [gripper]
+  gripper_channels: 2
+```
+
+`state` 支持 `joint_pos`、`joint_vel`（模拟值为零）、`eef_pose`、`bimanual_eef_pose` 和 `gripper`。上报夹爪状态与执行夹爪动作独立设置。只读夹爪可保留 `state` 中的 `gripper`，并设置 `action_fields: []`。模拟驱动不支持移动底盘，位姿动作仅用于 `dry_run`。
 
 ## RoboAPI {#roboapi}
 
@@ -74,7 +91,7 @@ YAML 加载器按以下顺序查找：非空的 `api_key`、`api_key_env` 指定
 
 `calibration.gripper.raw_range` 指定夹爪闭合和张开时的数值，使用驱动的单位。未指定时使用驱动声明的范围。`invert` 默认为 false。适配器会在驱动数值和协议采用的归一化开度之间转换。驱动有多个夹爪通道时，每个通道共用这组范围和反转设置。
 
-`calibration.base_frame.xyz` 和 `.rpy` 都有三个分量，默认全为零。前者表示机械臂基座在标准坐标系中的位置，单位为米；后者按横滚、俯仰、偏航的顺序表示姿态，单位为弧度。该变换同时作用于观测和命令中的 `eef_pose`。请使用实测标定值和正确的物理工具参考点。
+`calibration.base_frame.xyz` 和 `.rpy` 都有三个分量，默认全为零。前者表示机械臂基座在标准坐标系中的位置，单位为米；后者按横滚、俯仰、偏航的顺序表示姿态，单位为弧度。适配器对单臂 `eef_pose` 观测应用该变换，对目标应用逆变换。双臂 `bimanual_eef_pose` 由驱动分别处理左右臂的坐标转换。请使用实测标定值和正确的物理工具参考点。
 
 ## 控制默认值
 

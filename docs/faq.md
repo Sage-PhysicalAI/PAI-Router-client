@@ -9,7 +9,7 @@ A policy response contains a chunk of absolute action targets for future control
 
 ## Where do I get the SDK?
 
-Use the MaaS-client download you were given. If you have access, you can also install from [the MaaS-client repository](https://github.com/PJ-EAI/MaaS-client). [Installation](installation.md) covers both paths and identifies the SDK revision used to verify the examples. You do not need the service repository.
+Use the MaaS-client download you were given. If you have access, you can also install from [the MaaS-client repository](https://github.com/Sage-PhysicalAI/PAI-Router-client). [Installation](installation.md) covers both paths and identifies the SDK revision used to verify the examples. You do not need the service repository.
 
 ## Do I need a robot or API key for the first call?
 

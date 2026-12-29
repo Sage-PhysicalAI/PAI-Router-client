@@ -11,8 +11,8 @@ the driver reports its own ``spec.embodiment`` once connected.
   interfaces are virtual (no USB device behind ``/sys/class/net/canN``).
 - AgileX Piper: a USB-CAN adapter on the kernel's ``gs_usb`` driver.
 - Cameras: V4L2 capture nodes (``index`` 0) for UVC; RealSense devices by
-  serial. A camera whose name says "wrist" gets the ``wrist`` role; the rest
-  get ``front``, ``wrist``, ``top``, ``left``, ``right`` in order.
+  serial. Preserve explicit wrist sides in device labels. Review the suggested
+  roles for unnamed cameras before using a generated robot file.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 ARPHRD_CAN = "280"
-ROLE_ORDER = ("front", "wrist", "top", "left", "right", "wrist_left", "wrist_right")
+ROLE_ORDER = ("front", "wrist")
 
 
 @dataclass
@@ -128,15 +128,37 @@ def detect_cameras(root: Path, realsense: list[tuple[str, str]] | None = None) -
 
 
 def assign_roles(cams: list[CameraFound]) -> list[CameraFound]:
-    taken: set[str] = set()
+    taken = {cam.role for cam in cams if cam.role}
+    unnamed = []
     for cam in cams:
-        if cam.role is None and "wrist" in cam.name.lower() and "wrist" not in taken:
-            cam.role = "wrist"
-            taken.add("wrist")
+        if cam.role is not None:
+            continue
+        name = cam.name.lower().replace("-", "_").replace(" ", "_")
+        if "left_wrist" in name or "wrist_left" in name:
+            role = "wrist_left"
+        elif "right_wrist" in name or "wrist_right" in name:
+            role = "wrist_right"
+        elif "wrist" in name:
+            role = "wrist"
+        elif name in {"front", "top", "left", "right"}:
+            role = name
+        else:
+            unnamed.append(cam)
+            continue
+        if role not in taken:
+            cam.role = role
+            taken.add(role)
     free = [r for r in ROLE_ORDER if r not in taken]
+    for cam, role in zip(unnamed, free):
+        cam.role = role
+    # Keep duplicates and additional cameras addressable without inferring a wrist side.
+    extra = 1
     for cam in cams:
-        if cam.role is None and free:
-            cam.role = free.pop(0)
+        if cam.role is None:
+            while f"extra_{extra}" in taken:
+                extra += 1
+            cam.role = f"extra_{extra}"
+            extra += 1
     return cams
 
 

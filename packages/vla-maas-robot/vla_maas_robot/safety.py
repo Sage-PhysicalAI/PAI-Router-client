@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from vla_maas_protocol import geometry as geo
-from vla_maas_robot.driver import Command, RobotSpec, RobotState
+from vla_maas_robot.driver import Command, RobotSpec, RobotState, validate_base_pose
 
 MODES = ("dry_run", "slow", "live")
 
@@ -125,6 +125,11 @@ class SafetyFilter:
 
     def check_state(self, state: RobotState) -> None:
         """Stop outright if the measured end effector already left the workspace."""
+        if self.spec.has_base_pose:
+            try:
+                validate_base_pose(state.base_pose)
+            except ValueError as exc:
+                raise SafetyError(str(exc)) from exc
         if self.ws_lo is not None and state.eef_pose is not None:
             xyz = np.asarray(state.eef_pose[:3])
             if np.any(xyz < self.ws_lo - 1e-3) or np.any(xyz > self.ws_hi + 1e-3):
@@ -142,6 +147,16 @@ class SafetyFilter:
                         raise SafetyError(f"{side} end effector at {np.round(xyz, 3).tolist()} is outside the workspace")
 
     def filter(self, cmd: Command, state: RobotState) -> Command:
+        # Only validate the planar target here. Arm limits and slow-mode
+        # scaling have no equivalent meaning for a navigation controller.
+        base = None
+        if cmd.base_pose is not None:
+            if not self.spec.base_pose_writable or cmd.mode == "libero_osc":
+                raise SafetyError("driver cannot execute base_pose actions in this mode")
+            try:
+                base = validate_base_pose(cmd.base_pose).copy()
+            except ValueError as exc:
+                raise SafetyError(str(exc)) from exc
         if cmd.mode == "libero_osc":
             if not (self.spec.simulation and self.spec.embodiment == "libero_panda" and cmd.mode in self.spec.modes):
                 raise SafetyError("libero_osc is only accepted by the LIBERO simulator")
@@ -242,4 +257,5 @@ class SafetyFilter:
             self._streak = 0
         self._last = target
         self._last_gripper = gripper if cmd.mode == "bimanual_eef_pose" and gripper is not None else None
-        return Command(mode=cmd.mode, target=target, gripper=gripper, meta={**cmd.meta, "clamped": hits})
+        return Command(mode=cmd.mode, target=target, gripper=gripper, meta={**cmd.meta, "clamped": hits},
+                       base_pose=base)

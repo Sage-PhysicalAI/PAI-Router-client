@@ -78,6 +78,7 @@
       <span class="note">只读取 /sys 和 /dev，不会让机械臂动。识别结果要在第 5 步自检里由驱动确认。</span></div>
     <div class="choices" id="arms"></div>
     <div id="sdk" style="margin-top:10px"></div>
+    <div class="note">请按实际视角核对相机。主视角用 front，单臂腕部用 wrist，双臂腕部分别用 wrist_left 和 wrist_right。模型只读取所需视角。</div>
     <div class="table-wrap"><table>
       <thead><tr><th>视角</th><th>类型</th><th>名称</th><th>设备</th></tr></thead>
       <tbody id="cams"><tr><td colspan="4" class="note">点「检测」查找相机。相机数量不固定，有几个就列几个。</td></tr></tbody>
@@ -134,7 +135,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const TOKEN = new URLSearchParams(location.hash.slice(1)).get('token') || '';
-const ROLES = ['front', 'top', 'left', 'right', 'wrist', 'wrist_left', 'wrist_right'];
+const ROLES = { front: '主视角', wrist: '单臂腕部', wrist_left: '左腕', wrist_right: '右腕', top: '顶部', left: '左侧', right: '右侧' };
 const CONF = { likely: ['很可能', 'ok'], possible: ['可能', 'mid'] };
 const FIELD_ZH = { joint_pos: '关节角', joint_vel: '关节速度', eef_pose: '末端位姿', gripper: '夹爪' };
 const ui = { state: null, det: null, arm: null, cams: [], models: [], model: null, since: 0 };
@@ -205,10 +206,11 @@ function renderDetect() {
     ui.det.sdks[ui.arm.driver] = r.status; renderDetect();
   });
   const camSdk = Object.values(ui.det.camera_sdks || {}).filter(c => !c.ready);
+  const roles = new Set([...Object.keys(ROLES), ...ui.det.cameras.map(c => c.role), ...ui.cams.map(c => c.role), ...Object.keys(ui.model?.requires?.images || {})]);
   $('cams').innerHTML = ui.cams.length ? ui.cams.map((c, i) => `<tr>
-      <td><select data-i="${i}"><option value="">不使用</option>${ROLES.map(r => `<option ${r === c.role ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+      <td><select data-i="${i}"><option value="">不使用</option>${[...roles].filter(Boolean).map(r => `<option value="${esc(r)}" ${r === c.role ? 'selected' : ''}>${esc(Object.hasOwn(ROLES, r) ? ROLES[r] : '扩展')} · ${esc(r)}</option>`).join('')}</select></td>
       <td>${esc(c.kind)}</td><td>${esc(c.name)}</td><td><code>${esc(c.settings.device || c.settings.serial || '')}</code></td></tr>`).join('')
-    : `<tr><td colspan="4" class="note">没找到相机。保存时会用两个 mock 相机，方便先跑通链路。</td></tr>`;
+    : `<tr><td colspan="4" class="note">没找到相机。${ui.arm.driver === 'mock' ? '模拟机械臂将使用 front 和 wrist 两个模拟视角。' : '请在机器人 YAML 中配置模型需要的相机。'}</td></tr>`;
   if (camSdk.length) $('cams').insertAdjacentHTML('beforeend', `<tr><td colspan="4" class="warn">相机库缺失：${camSdk.map(c => esc(c.install.join(' '))).join('；')}</td></tr>`);
   $('cams').querySelectorAll('select').forEach(sel => sel.onchange = () => {
     const role = sel.value || null;
@@ -216,10 +218,10 @@ function renderDetect() {
     ui.cams[Number(sel.dataset.i)].role = role; renderDetect(); renderContract();
   });
 }
-const camRoles = () => Object.keys(camConfig());  // no camera found: the two mock cameras camConfig falls back to
+const camRoles = () => Object.keys(camConfig());
 function camConfig() {
   const used = ui.cams.filter(c => c.role);
-  if (!used.length) return { front: { kind: 'mock' }, wrist: { kind: 'mock', seed: 1 } };
+  if (!ui.cams.length && ui.arm?.driver === 'mock') return { front: { kind: 'mock' }, wrist: { kind: 'mock', seed: 1 } };
   return Object.fromEntries(used.map(c => [c.role, { kind: c.kind, ...c.settings }]));
 }
 
@@ -237,7 +239,7 @@ function renderModels() {
   $('models').querySelectorAll('.choice').forEach(el => el.onclick = async () => {
     try { ui.model = await api('/api/model', { model: el.dataset.m, embodiment: embodiment(), camera_roles: camRoles() }); }
     catch (e) { $('contract').innerHTML = `<div class="warn">${esc(e.message)}</div>`; return; }
-    renderModels(); renderContract(); done('s3');
+    renderDetect(); renderModels(); renderContract(); done('s3');
   });
 }
 function seg(s) {
@@ -252,7 +254,7 @@ function renderContract() {
   const req = m.requires || { images: {}, state: [] }, prov = m.provides || {};
   const match = { missing: Object.keys(req.images).filter(r => !camRoles().includes(r)), unused: camRoles().filter(r => !(r in req.images)) };
   $('contract').innerHTML = `<div class="contract">
-    <div><h4>这台机器人发送</h4><ul>${Object.entries(req.images).map(([r, hw]) => `<li>相机 <code>${esc(r)}</code> ${hw[0]}×${hw[1]}</li>`).join('')}
+    <div><h4>这台机器人发送</h4><ul>${Object.entries(req.images).map(([r, hw]) => `<li>相机 <code>${esc(r)}</code> ${hw === 'any' ? '原始分辨率' : esc(hw.join('×'))}</li>`).join('')}
       ${req.state.map(f => `<li>${FIELD_ZH[f] || f} <code>${esc(f)}</code></li>`).join('')}</ul></div>
     <div><h4>网关换算</h4><ul>${(m.native?.action || []).map(s => `<li>${seg(s)}</li>`).join('') || '<li>这个路由没有模型卡，换算细节看网关配置</li>'}</ul></div>
     <div><h4>这台机器人收到</h4><ul><li>${esc(prov.space)}，绝对目标</li><li>${prov.horizon} 步一块，${prov.control_hz} Hz</li></ul></div>

@@ -13,19 +13,20 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from vla_maas_robot._http import HTTPErrorMixin, request_id_header
 
-class CatalogError(RuntimeError):
-    def __init__(self, status: int | None, message: str) -> None:
-        super().__init__(message)
-        self.status = status
+
+class CatalogError(HTTPErrorMixin, RuntimeError):
+    """A catalog request failed or could not reach the gateway."""
 
 
 def http_base(gateway_url: str) -> str:
-    parts = urllib.parse.urlsplit(gateway_url.rstrip("/"))
+    """Keep the gateway's reverse-proxy prefix when switching from WebSocket to HTTP."""
+    parts = urllib.parse.urlsplit(gateway_url)
     scheme = {"ws": "http", "wss": "https"}.get(parts.scheme, parts.scheme)
     if scheme not in ("http", "https"):
         raise ValueError(f"gateway url must be ws://, wss://, http:// or https://, got {gateway_url!r}")
-    return urllib.parse.urlunsplit((scheme, parts.netloc, "", "", ""))
+    return urllib.parse.urlunsplit((scheme, parts.netloc, parts.path.rstrip("/"), "", ""))
 
 
 class Catalog:
@@ -41,11 +42,9 @@ class Catalog:
             with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
                 return json.loads(resp.read())
         except urllib.error.HTTPError as exc:
-            try:
-                message = json.loads(exc.read()).get("error", exc.reason)
-            except ValueError:
-                message = exc.reason
-            raise CatalogError(exc.code, f"{path}: {exc.code} {message}") from exc
+            raise CatalogError(
+                exc.code, exc.reason, exc.read(), request_id_header(exc.headers), path=path
+            ) from exc
         except (urllib.error.URLError, OSError) as exc:
             raise CatalogError(None, f"cannot reach the gateway at {self.base}: {exc}") from exc
 

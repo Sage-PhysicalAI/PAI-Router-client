@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 import yaml
 from vla_maas_robot import robotctl
+from vla_maas_robot.catalog import Catalog, CatalogError
 from vla_maas_robot.client import GatewayRefused, PolicyClient
 from vla_maas_robot.config import load_robot_config
 from vla_maas_robot.ui import Console
@@ -92,6 +93,8 @@ class Whoami:
                 data = json.dumps(body).encode()
                 self.send_response(200 if ok else 401)
                 self.send_header("Content-Length", str(len(data)))
+                if not ok:
+                    self.send_header("X-Request-ID", "a" * 32)
                 self.end_headers()
                 self.wfile.write(data)
 
@@ -104,7 +107,14 @@ def test_login_whoami_logout(capsys):
     gw = Whoami()
     try:
         assert robotctl.main(["login", "--gateway", gw.url, "--key", "wrong"]) == 2
-        assert "key not saved" in capsys.readouterr().out and stored_key(gw.url) is None
+        output = capsys.readouterr().out
+        assert "key not saved" in output and stored_key(gw.url) is None
+        assert "invalid or missing API key" in output and output.count("a" * 32) == 1
+        with pytest.raises(CatalogError) as caught:
+            Catalog(gw.url, "wrong").whoami()
+        assert caught.value.status == 401 and caught.value.message == "invalid or missing API key"
+        assert caught.value.request_id == "a" * 32 and caught.value.code is None
+        assert "/v1/whoami" in str(caught.value)
         assert robotctl.main(["login", "--gateway", gw.url, "--key", KEY]) == 0
         assert "tenant acme" in capsys.readouterr().out and stored_key(gw.url) == KEY
         assert robotctl.main(["whoami", "--gateway", gw.url]) == 0  # uses the stored key
@@ -119,8 +129,16 @@ def test_login_whoami_logout(capsys):
 @pytest.mark.parametrize("status", [401, 403, 429])
 def test_refusal_is_explained(status):
     def refuse(_conn, _request):
-        body = json.dumps({"error": f"nope {status}"}).encode()
+        detail = {"error": f"nope {status}"}
+        if status == 403:
+            detail.update(code="forbidden", request_id="b" * 32)
+        body = json.dumps(detail).encode()
         headers = Headers([("Content-Type", "application/json"), ("Content-Length", str(len(body)))])
+        if status == 401:
+            headers["X-Request-ID"] = "a" * 32
+            headers["X-Request-ID"] = "b" * 32
+        elif status == 429:
+            headers["X-Request-ID"] = "c" * 32
         return Response(status, HTTPStatus(status).phrase, headers, body)
 
     with serve(lambda ws: None, "127.0.0.1", 0, process_request=refuse) as server:
@@ -132,6 +150,9 @@ def test_refusal_is_explained(status):
         server.shutdown()
     assert exc.value.status == status and f"nope {status}" in str(exc.value)
     assert GatewayRefused.HINTS[status] in str(exc.value)
+    assert exc.value.message == f"nope {status}"
+    assert exc.value.code == ("forbidden" if status == 403 else None)
+    assert exc.value.request_id == {401: None, 403: "b" * 32, 429: "c" * 32}[status]
 
 
 def test_console_uses_the_login_key_and_shows_whose_it_is(tmp_path, monkeypatch):

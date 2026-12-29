@@ -11,7 +11,8 @@ description: "使用实测状态、SI 单位、归一化夹爪值和明确的坐
 | --- | --- | --- |
 | `joint_pos` | `dof` | 关节位置，单位为弧度 |
 | `joint_vel` | `dof` | 关节速度，单位为弧度每秒 |
-| `eef_pose` | 7 | XYZ，单位为米，后接四元数 x、y、z、w；机器人基座坐标系 |
+| `eef_pose` | 7 | 在[模型约定的坐标系](../models/compatibility.md) 下，XYZ（米）后接四元数 x、y、z、w |
+| `bimanual_eef_pose` | 14 | 左右各 7 维，格式同上，先左后右 |
 | `gripper` | 默认为 1 | 每个通道的归一化开合程度：0 为闭合，1 为张开 |
 | `base_pose` | 3 | X、Y，单位为米，偏航角，单位为弧度；世界或里程计坐标系 |
 

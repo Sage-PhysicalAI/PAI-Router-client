@@ -5,7 +5,7 @@ description: "通过 Python 发现授权路由、检查契约，并在不发送�
 
 创建 [PolicyClient](policy-client.md) 之前，可以用 `Catalog` 查找有权访问的路由，查看模型对你的机器人形态要求哪些输入、会返回哪些输出。每个方法都发出一次带认证的阻塞式 HTTP 请求，将响应解码为字典或字典列表。
 
-这里介绍的是独立客户端 0.2 版中的 `vla_maas_robot.catalog`，版本以[安装说明](../installation.md)为准。可以从源码工作副本或已安装的 SDK 使用这个接口。访问托管服务仍需另行获得账户、API 密钥和模型路由。客户端的 `MockGateway` 只处理推理消息，没有 HTTP 目录接口。
+这里介绍的是独立客户端 0.3 版中的 `vla_maas_robot.catalog`，版本以[安装说明](../installation.md)为准。可以从源码工作副本或已安装的 SDK 使用这个接口。访问托管服务仍需另行获得账户、API 密钥和模型路由。客户端的 `MockGateway` 只处理推理消息，没有 HTTP 目录接口。
 
 ## 连接选项与方法
 
@@ -31,9 +31,9 @@ class Catalog:
 
 `whoami()` 返回当前密钥的[身份与访问权限](../api/catalog.md#check-your-key)。如果抛出状态为 `404` 或 `401` 的 `CatalogError`，请用同一个密钥尝试 `models()`。如果访问成功，请向 Baigong 对接人确认机器人 ID。
 
-`models()` 返回响应中 `models` 字段的列表。传入机器人形态可以筛选路由。`model()` 返回路由详情字典；传入机器人形态时，详情会包含该形态对应的要求。`embodiments()` 返回机器人形态列表，`embodiment()` 返回一张形态卡。这些方法返回元数据，不返回带类型的模型对象或缓存结果。字段和 HTTP 状态码见[目录 API 参考](../api/catalog.md)。
+`models()` 返回当前密钥可见的路由，`model()` 返回一条路由的详情。`embodiments()` 和 `embodiment()` 用于查询机型卡。
 
-即使机器人不满足路由的要求，没有明确限定机器人形态的路由也可能出现在筛选结果里。请选用分配给你的路由，连接前先看详情；列表的第一项未必就是你的路由。调用 `model()` 和随后连接时，都要明确传入同一个形态 ID。有些路由没有形态卡；如果服务不识别传入的形态，详情接口可能返回基础契约。具体见[目录 API](../api/catalog.md)。如果连接前发现路由已不在列表里，先刷新目录并确认权限。
+调用 `model()` 时可以传入 `embodiment`。接入前核对 `requires` 和 `provides`，最终兼容性由握手确认。
 
 ## 查看路由，再验证握手
 
@@ -85,10 +85,10 @@ def main():
         raise ValueError("; ".join(problems))
 
     catalog = Catalog(gateway, api_key, timeout_s=10.0)
-    routes = catalog.models(embodiment=hello.embodiment)
+    routes = catalog.models()
     print("Visible route IDs:", [row["id"] for row in routes])
     if model not in {row["id"] for row in routes}:
-        raise ValueError("Assigned route is not visible for this embodiment")
+        raise ValueError("Assigned route is unavailable for this key")
     detail = catalog.model(model, embodiment=hello.embodiment)
     if not detail.get("act"):
         raise ValueError("This route does not expose standard inference")
@@ -134,10 +134,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except CatalogError as exc:
-        category = f"HTTP {exc.status}" if exc.status is not None else "network"
-        raise SystemExit(f"Catalog {category} failure: {exc}") from exc
-    except GatewayRefused as exc:
+    except (CatalogError, GatewayRefused) as exc:
         raise SystemExit(str(exc)) from exc
     except ProtocolError as exc:
         raise SystemExit(f"Handshake rejected: {exc}") from exc
@@ -145,7 +142,7 @@ if __name__ == "__main__":
         raise SystemExit(str(exc)) from exc
 ```
 
-目录反映的是查询时的信息，实际契约以会话握手为准。脚本会检查已注册的形态卡；标准路由没有形态卡时也可以连接。检查通过只说明声明兼容。相机标定是否正确、观测是否有效、配置是否适合当前任务，都要另外验证。程序打开真实会话后会立即关闭，不发送推理请求。请使用分配给你且当前没有连接的机器人 ID。
+目录反映的是查询时的信息，实际契约以会话握手为准。脚本会检查已注册的机型卡。检查通过只说明声明兼容。相机标定是否正确、观测是否有效、配置是否适合当前任务，都要另外验证。程序打开真实会话后会立即关闭，不发送推理请求。请使用分配给你且当前没有连接的机器人 ID。
 
 ## 理解故障
 

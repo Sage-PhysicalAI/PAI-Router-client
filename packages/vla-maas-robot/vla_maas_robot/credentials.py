@@ -14,7 +14,7 @@ The credentials file is ``$VLA_MAAS_CREDENTIALS`` or
 ``$XDG_CONFIG_HOME/vla-maas/credentials.json`` (``~/.config/...``), mode 600,
 one entry per gateway host::
 
-    {"gateways": {"https://gw.baigong.shlab.org.cn": {"api_key": "maas_...", "tenant": "acme", "key_id": "..."}}}
+    {"gateways": {"https://pai-router.shlab.org.cn/gateway": {"api_key": "maas_...", "tenant": "acme", "key_id": "..."}}}
 """
 
 from __future__ import annotations

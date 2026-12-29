@@ -4,10 +4,11 @@
 
 Robots and models never exchange model-specific keys: cameras are named by
 role and state/action by field. Physical-arm quantities are SI: radians, metres,
-seconds. ``eef_pose`` is ``xyz (m) + quaternion (x, y, z, w)`` in the robot
-base frame. ``bimanual_eef_pose`` is two such poses, left then right, each in
-its arm's declared neutral frame. ``gripper`` is opening in ``[0, 1]`` (0 closed, 1 open), one
-value per gripper channel. ``base_pose`` is a mobile base's planar pose
+seconds. ``eef_pose`` is ``xyz (m) + quaternion (x, y, z, w)``.
+``bimanual_eef_pose`` is two such poses, left then right. Drivers handle
+the reference frames of observations and targets. ``gripper`` is opening
+in ``[0, 1]`` (0 closed, 1 open), one value per gripper channel.
+``base_pose`` is a mobile base's planar pose
 ``x, y (m), yaw (rad)`` in the world (odometry) frame. The opt-in simulation-only
 ``libero_osc`` action field holds raw normalized controller inputs instead.
 """
@@ -19,7 +20,7 @@ import re
 # Standard camera roles. A robot may also name a camera with any custom role
 # that matches NAME (``side``, ``wrist_left_2``, ``belly``): models whose card
 # maps that role use it, every other model ignores it.
-IMAGE_ROLES = ("front", "top", "left", "right", "wrist", "wrist_left", "wrist_right")
+IMAGE_ROLES = ("front", "wrist", "wrist_left", "wrist_right")
 
 # Custom camera roles, sensor names and sensor channel names.
 NAME = re.compile(r"^[a-z][a-z0-9_]{0,31}$")

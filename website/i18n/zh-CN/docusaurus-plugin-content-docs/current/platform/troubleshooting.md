@@ -25,17 +25,14 @@ robotctl models --gateway "$MAAS_GATEWAY" --all
 
 ## 握手失败（4400）
 
-用驱动声明的机型 ID 筛选当前 Key 的路由。在同一终端输入机型，例如 `mock`。
+在[快速开始](getting-started.md)所用的终端中，检查当前路由的 `requires` 和 `provides`，再用实际设备配置验证握手。
 
 ```bash
-read -r -p '机型 ID：' MAAS_EMBODIMENT
+robotctl models --gateway "$MAAS_GATEWAY" --model "$MAAS_MODEL"
+robotctl check --robot "$ROBOT_YAML"
 ```
 
-```bash
-robotctl models --gateway "$MAAS_GATEWAY" --embodiment "$MAAS_EMBODIMENT"
-```
-
-`no /act model route …` 表示该 Key 的筛选结果为空，即使命令退出码为 0。可按[无硬件测试](../guides/testing.md)进行本机演练，或请服务方确认该机型的授权路由。
+若握手通过但位姿异常，请核对[坐标系约定](../models/compatibility.md)，检查驱动从观测到目标的双向坐标转换。
 
 4400 出现在契约校验阶段。按 `error.problems` 修正配置，再建立连接。终端提示 `model needs camera 'wrist'` 时，检查腕部相机角色和实际取图设备。提示 `model outputs 'eef_pose', robot accepts ['joint_pos']` 时，应选驱动支持的路由，或使用已验证的适配器。还应核对自由度、状态宽度和所需传感器通道。
 

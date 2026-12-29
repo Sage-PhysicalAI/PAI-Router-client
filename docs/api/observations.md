@@ -40,7 +40,7 @@ Use the same monotonic clock for `t` and for scheduling, such as `time.monotonic
 
 ## Image and state values
 
-A raw image is `uint8[H, W, 3]` in RGB order. A JPEG value is `{"enc": "jpeg", "data": jpeg_bytes}`. Prepare each camera at the `[H, W]` requested in `server_hello`, using the route’s agreed preprocessing. The gateway may resize an image that arrives at a different size. You still need to check that the image matches the training view. Each required state value is a one-dimensional vector, with units and widths described in [robot state](../guides/state.md).
+A raw image is `uint8[H, W, 3]` in RGB order. A JPEG value is `{"enc": "jpeg", "data": jpeg_bytes}`. Prepare each camera at the `[H, W]` requested in `server_hello`, using the route’s agreed preprocessing. The gateway may resize an image that arrives at a different size. You still need to check that the image matches the training view. Each required state value is a one-dimensional vector, with units and widths described in [robot state](../guides/state.md). For `any` preserve native resolution up to 1,166,400 pixels per frame.
 
 The service checks for required images and correct state widths. It can also reject an observation it fails to convert. In your application, verify that state values are finite, images use the right format, samples are synchronized, and measurements follow the agreed physical conventions. Missing required fields and wrong state widths yield `bad_obs`. Correct shapes do not prove that an observation represents the intended scene. See [camera preparation](../guides/cameras.md) and the [recorded example](../examples/recorded-observation.md).
 

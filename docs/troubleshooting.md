@@ -10,7 +10,7 @@ Check the connection and contract before troubleshooting physical behavior. Keep
 Follow the [MaaS-client installation guide](installation.md) to install both
 packages from the same client download or checkout. Check that you are in the folder
 containing `packages/` and that your Python environment is active.
-`python -m pip show vla-maas-protocol vla-maas-robot` should identify both 0.2.0
+`python -m pip show vla-maas-protocol vla-maas-robot` should identify both 0.3.0
 packages. Include the Git revision when reporting a source installation.
 
 ## The catalog or session rejects access
@@ -25,8 +25,6 @@ For `4400`, inspect `ProtocolError.problems`: common causes are missing camera r
 
 If the route requires sensors, compare the required sensor and channel names
 with your declaration. Use a Python client that supports the sensor fields.
-Older packages may lack them even though the wire protocol is still
-`maas-robot/1`.
 
 If you see `4401`, the gateway can no longer use the tenant credential. End the episode and fix access before reconnecting. If you see `4409`, another session in the same scope already uses that robot identity. Close that session before reconnecting. Do not run two control processes for one physical robot.
 

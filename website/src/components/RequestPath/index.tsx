@@ -25,7 +25,7 @@ export default function RequestPath() {
         <div className={styles.layers}><div>● &nbsp; MaaS API</div><div>access / model / session</div><div>hosted policies</div></div>
         <div className={styles.robotLabel}>YOUR ROBOT</div>
       </div>
-      <div className={styles.bottom}><span>maas-robot/1</span><span>{zh ? '观测 ↔ 动作' : 'OBSERVATION ↔ ACTION'}</span></div>
+      <div className={styles.bottom}><span>maas-robot/2</span><span>{zh ? '观测 ↔ 动作' : 'OBSERVATION ↔ ACTION'}</span></div>
     </div>
     <div className={styles.controls} role="group" aria-label={zh ? '查看请求流程' : 'Explore the request path'}>
       {nodes.map((name, index) => <button type="button" key={name} onClick={() => select(index)} aria-pressed={selected === index}>{name}</button>)}

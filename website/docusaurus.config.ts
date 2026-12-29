@@ -18,7 +18,7 @@ const config: Config = {
   title: 'Sage Baigong',
   tagline: 'Hosted inference for robot policies',
   favicon: 'img/mark.svg',
-  url: process.env.DOCS_URL || 'https://baigong.shlab.org.cn',
+  url: process.env.DOCS_URL || 'https://pai-router.shlab.org.cn',
   baseUrl: process.env.DOCS_BASE_URL || '/',
   trailingSlash: true,
   organizationName: 'PJ-EAI',

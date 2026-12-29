@@ -50,7 +50,7 @@ venv, then `uv pip install ...`).
 | `piper` | AgileX Piper over CAN (`piper_sdk`) | `piper` | [robots/piper.yaml](robots/piper.yaml) |
 | `arx` | ARX X5 over slcan (realarm's `bimanual` stack, Python 3.11 venv) | none | [robots/arx.yaml](robots/arx.yaml) |
 | `quanta_x1_pro` | X Square (自变量) Quanta X1 Pro dual arm over the vendor gRPC SDK + ROS 2; cameras kind `quanta` | `quanta` | [robots/quanta_x1_pro.yaml](robots/quanta_x1_pro.yaml) |
-| `quanta_x1_pro_eef` | Quanta X1 Pro native dual end poses, left/right arm-neutral frames | `quanta` | [robots/quanta-wallx-eef-readonly.yaml](robots/quanta-wallx-eef-readonly.yaml) |
+| `quanta_x1_pro_eef` | Quanta X1 Pro native dual end poses, each in its arm’s neutral frame | `quanta` | [robots/quanta-wallx-eef-readonly.yaml](robots/quanta-wallx-eef-readonly.yaml) |
 
 Your own arm, camera or sensor needs no change here: see the
 [developer guide](../../docs/guides/plugins.md). Franka (via `franky`) and
@@ -118,8 +118,8 @@ Notes:
 
 The separate `quanta_x1_pro_eef` driver sends `bimanual_eef_pose` to
 `wallx_quanta_x1_pro_eef`: left `[x,y,z,qx,qy,qz,qw]`, then right, in metres
-and xyzw quaternions. The frames are exactly `left_arm_neutral` and
-`right_arm_neutral`; the handshake requires these names on both ends. Two
+and xyzw quaternions. The driver checks each arm's native neutral frame
+on feedback and uses it for targets. Two
 normalized gripper values travel in a separate field. No joints or IK pass
 through the MaaS pose route. Local joint feedback is still checked by the
 driver for limits and freshness.
@@ -265,8 +265,8 @@ neutral-frame bounds are measured on the rig.
 ```bash
 robotctl detect                        # arm guess (from the CAN adapter) and cameras, with roles
 robotctl sdk --driver piper --install  # pip installs what it can, prints the manual steps
-robotctl models --gateway wss://gw.baigong.shlab.org.cn --embodiment piper   # models this robot key may use
-robotctl init --gateway wss://gw.baigong.shlab.org.cn --model pi05_piper --out robots/piper-01.yaml
+robotctl models --gateway wss://pai-router.shlab.org.cn/gateway --embodiment piper   # models this robot key may use
+robotctl init --gateway wss://pai-router.shlab.org.cn/gateway --model pi05_piper --out robots/piper-01.yaml
 robotctl check --robot robots/piper-01.yaml
 ```
 
@@ -279,9 +279,11 @@ receives), write the YAML, self-check, and run. The console runs `dry_run` and
 
 Detection is a heuristic: ARX X5 is an slcan interface plus `/dev/arxcan*`,
 Piper a `gs_usb` CAN adapter. `check` confirms it, since the driver reports
-its own embodiment. The camera count is whatever is plugged in: a camera named
-"wrist" gets `wrist`, the rest `front`, `wrist`, `top`, ... in order; the
-robot may send more roles than a model needs, and `check` lists the unused ones.
+its own embodiment. Review detected camera roles against the actual views.
+Use `front` for the scene, `wrist` for a single wrist and `wrist_left` and
+`wrist_right` for dual wrists. Keep SDK stream names in the camera settings.
+The robot offers every configured role in the handshake. Inference uses only
+the requested views. `check` lists unused roles and flags missing ones.
 
 ## Use
 

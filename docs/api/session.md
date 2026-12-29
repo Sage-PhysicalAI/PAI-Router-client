@@ -9,14 +9,14 @@ Use this endpoint to open a standard inference session:
 wss://YOUR_SUPPLIED_SERVICE_HOST/v1/robot/<model>/act?robot_id=<id>&embodiment=<embodiment>
 ```
 
-Fill in the placeholders with the host, model route, robot ID, and embodiment for your integration. The required `robot_id` must be 1–64 characters long and use only ASCII letters, digits, dots, underscores, or hyphens. Set `embodiment` so the gateway selects the right requirements before the first handshake. Model route identifiers use letters, digits, dots, underscores, and hyphens.
+Fill in the placeholders with the host, model route, robot ID, and embodiment for your integration. The required `robot_id` must be 1–64 characters long and use only ASCII letters, digits, dots, underscores, or hyphens. Set `embodiment` to the robot type ID. Model route identifiers use letters, digits, dots, underscores, and hyphens.
 
 Include `Authorization: Api-Key YOUR_API_KEY` in the WebSocket upgrade request. The gateway authenticates the connection before you send inference messages. Keep the key out of observations and the query string.
 
 ## Handshake sequence
 
 1. The service sends `server_hello` with `protocol`, `model`, `requires`, and `provides`.
-2. Send `robot_hello` with your robot's actual capabilities and `protocol: "maas-robot/1"`.
+2. Send `robot_hello` with your robot's actual capabilities and `protocol: "maas-robot/2"`.
 3. Wait for `ready` before sending observations.
 
 The robot ID in `robot_hello` must equal the URL's `robot_id`. If an embodiment appears in the URL, it must match the handshake as well. If the declaration is incompatible, the gateway sends an `error` and closes with code `4400`. Send the declaration promptly after receiving the contract. A timeout or transport failure can close the connection without a binary error.
@@ -27,7 +27,7 @@ If you implement the wire protocol directly, use these message formats with the 
 # service -> robot
 {
     "type": "server_hello",
-    "protocol": "maas-robot/1",
+    "protocol": "maas-robot/2",
     "model": "example_route",
     "requires": {"images": {"front": [224, 224]}, "state": ["joint_pos", "gripper"]},
     "provides": {
@@ -38,7 +38,7 @@ If you implement the wire protocol directly, use these message formats with the 
 # robot -> service
 {
     "type": "robot_hello",
-    "protocol": "maas-robot/1",
+    "protocol": "maas-robot/2",
     "robot_id": "example_robot",
     "embodiment": "example_embodiment",
     "dof": 6,
@@ -51,12 +51,15 @@ If you implement the wire protocol directly, use these message formats with the 
 }
 ```
 
+If your robot reports or executes poses, verify the [coordinate conventions](../models/compatibility.md) in your driver. The handshake checks capabilities only.
+
 A ready message has this shape:
 
 ```python
 {
     "type": "ready",
     "session_id": "...",
+    "inference_timeout_s": 5,
     # Optional metadata may also be present:
     "revision": "...",
     "card_rev": "...",
@@ -67,13 +70,15 @@ A ready message has this shape:
 
 Retain known metadata for diagnostics and ignore unknown keys. Some optional values may be `null`.
 
+The gateway sends `inference_timeout_s` in seconds for the selected model. An explicit gateway `request_timeout_s` takes precedence. Otherwise routes tagged `llm` or `cloud_api` default to 30 seconds and all others default to 5 seconds. The SDK accepts a number greater than 0 and at most 300. A missing or invalid value falls back to 5 seconds. An explicit client `request_timeout_s` overrides this value locally.
+
 ## Negotiate optional inputs
 
 `requires.images` lists camera roles and requested sizes; `requires.state` lists standard state fields. If the contract calls for sensors, `requires.sensors` lists the requested channels for each sensor. The robot declares channel shapes in `robot_hello.sensors`. These sensor inputs do not change the available action spaces. See [message helpers](../sdk/messages.md) and [sensor readings](../guides/sensors.md).
 
-The current `PolicyClient.connect()` offers all the standard camera roles you declared. It offers custom roles only if the server requests them, and sensors only if the server names them in `requires.sensors`. Each selected sensor retains its declared channel layout. The high-level `Robot` wrapper sends only the requested channels in subsequent observations. Applications using `PolicyClient.request()` build their own observation maps.
+`PolicyClient.connect()` advertises all configured camera roles, including custom ones. Your robot must provide every requested role. Extra roles and the order of cameras do not affect matching. `PolicyClient.request()` sends only the images and history requested by the active model.
 
-These inputs still use `maas-robot/1`. To stay compatible with contracts that do not use sensors, the client omits unused sensor fields. It also leaves out custom camera roles that older gateways did not request. An older SDK may be unable to parse a sensor-requiring handshake; use a client and gateway supporting the inputs your route needs. For a custom protocol implementation, apply the same offer filtering yourself.
+The client offers only sensors named in `requires.sensors`, each with its declared channel layout. The high-level `Robot` wrapper sends only the requested channels in observations. Applications using `PolicyClient.request()` build their own observation maps.
 
 Check the contract from your assigned gateway to see whether the hosted route accepts custom camera roles or sensors. SDK support alone does not tell you what the route accepts.
 

@@ -3,7 +3,9 @@ title: "Install the Python SDK"
 description: "Install the pinned MaaS-client packages and verify the Python environment."
 ---
 
-Use the MaaS-client archive or checkout you received. [Baigong 101](tutorials/maas-101.md) was tested with the SDK from commit `78f9b2ed595d5e64db47bfb80d7e00b5c259beb7`, with both packages at version `0.2.0`. An archive with newer docs may come from a later commit and still contain the same SDK. If you don’t have a copy yet, use your repository access to get it from [PJ-EAI/MaaS-client](https://github.com/PJ-EAI/MaaS-client).
+For `maas-robot/2`, install both packages at `0.3.0` from the same MaaS-client archive or checkout.
+
+[Baigong 101](tutorials/maas-101.md) was tested with SDK `0.2.0`. Use `0.3.0` for the current gateway.
 
 If you have a source archive, extract it and open a terminal in the directory that contains `packages/`. You can install from there without accessing GitHub. You need Git only for a checkout or Git install.
 
@@ -27,15 +29,14 @@ python -m pip install ./packages/vla-maas-protocol "./packages/vla-maas-robot[jp
 
 The `[jpeg]` extra adds Pillow for JPEG encoding and image resizing. Pip may need network access to fetch dependencies.
 
-To reproduce Baigong 101 from Git, clone the repository with your GitHub account, check out the tested revision, and then run the install command above:
+If using Git, clone the client before running the install command above.
 
 ```bash
-git clone https://github.com/PJ-EAI/MaaS-client.git
-cd MaaS-client
-git checkout --detach 78f9b2ed595d5e64db47bfb80d7e00b5c259beb7
+git clone https://github.com/Sage-PhysicalAI/PAI-Router-client.git
+cd PAI-Router-client
 ```
 
-For RoboAPI, install from `6ec365f44c93684ffedace1fe316e42be1bdfcea` or a later revision that contains the [RoboAPI homing fix](https://github.com/PJ-EAI/MaaS-client/pull/8). Use that revision for both packages in the install command. The Baigong 101 revision predates the driver, even though both revisions report version `0.2.0`. Install the [RoboAPI adapters for your hardware](sdk/robot-file.md#roboapi) separately.
+For RoboAPI, use `0.3.0`, which includes the RoboAPI homing fix. The historical Baigong 101 revision predates the driver. Install the [RoboAPI adapters for your hardware](sdk/robot-file.md#roboapi) separately.
 
 If you made the virtual environment before changing directories, keep that environment active. You only need the client repository.
 
@@ -47,7 +48,7 @@ python -m pip show vla-maas-protocol vla-maas-robot
 robotctl plugins
 ```
 
-The commands check your imports and list the local component types without connecting to a robot or signing in to Baigong. Both packages should report `0.2.0`. If you report a problem, include the commit you installed, since the package version doesn’t identify the source checkout.
+The commands check your imports and list the local component types without connecting to a robot or signing in to Baigong. For the current SDK, both packages should report `0.3.0`. If you report a problem, include the commit you installed, since the package version doesn’t identify the source checkout.
 
 ## Hardware dependencies are optional
 

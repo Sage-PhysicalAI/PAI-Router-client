@@ -11,7 +11,7 @@ running a YAML file::
         driver=MyArmDriver(port="/dev/ttyUSB0"),        # any RobotDriver
         cameras={"front": MyCamera(), "wrist": {"kind": "uvc", "device": 0}},
         sensors={"wrist_ft": MyForceTorque()},          # any Sensor, any number
-        gateway="wss://gw.baigong.shlab.org.cn", model="pi05_myarm", api_key=key,
+        gateway="wss://pai-router.shlab.org.cn/gateway", model="pi05_myarm", api_key=key,
     )
     with robot:                                        # connect the arm, start cameras and sensors
         print(robot.snapshot())                        # one local reading, no gateway
@@ -65,7 +65,7 @@ class Robot:
         gateway: str | None = None,
         model: str | None = None,
         api_key: str | None = None,
-        request_timeout_s: float = 5.0,
+        request_timeout_s: float | None = None,
         calibration: Calibration | dict | None = None,
         control: LoopConfig | dict | None = None,
         safety: SafetyConfig | dict | None = None,

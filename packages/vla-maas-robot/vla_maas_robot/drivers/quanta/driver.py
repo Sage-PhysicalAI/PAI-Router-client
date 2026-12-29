@@ -144,6 +144,7 @@ class QuantaX1ProDriver(RobotDriver):
             gripper_range=(lo, hi),
             native_hz=float(command_hz),
             gripper_channels=2,
+            ik_profile="quanta_x1_pro",
         )
         self.sdk_address, self.descriptor = sdk_address, descriptor
         self.container, self.ros_setup = container, ros_setup

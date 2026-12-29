@@ -40,7 +40,7 @@ make install-dev VENV=.venv-arx PY_VERSION=3.11 EXTRAS=realsense,jpeg
 To run the all-mock example, use `make demo` with port 9100 free (or set
 `DEMO_PORT` to another free port). `make robot-run MODE=dry_run STEPS=30` runs against the gateway in the selected file; it does not start a gateway. Set `ROBOT_YAML` to select a file other than the default mock configuration. A file for a real robot still opens hardware in `dry_run`. `robot-home`, `robot-ui`, `robot-detect` and `robot-sdk` wrap their corresponding [`robotctl` commands](sdk/robotctl.md). Follow [real-arm bring-up](guides/real-arm.md) for hardware work.
 
-The client CPU workflow runs both pytest suites on Python 3.10, 3.11 and 3.12, checks the CLI entry point and verifies that server dependencies are absent. A new driver usually belongs in a separate [plugin](guides/plugins.md). Protocol changes must preserve compatibility within `maas-robot/1`; coordinate changes with the gateway maintainers and run the gateway tests before merging.
+The client CPU workflow runs both pytest suites on Python 3.10, 3.11 and 3.12, checks the CLI entry point and verifies that server dependencies are absent. A new driver usually belongs in a separate [plugin](guides/plugins.md). Protocol changes must preserve compatibility within `maas-robot/2`; coordinate changes with the gateway maintainers and run the gateway tests before merging.
 
 ## Run and build the documentation
 

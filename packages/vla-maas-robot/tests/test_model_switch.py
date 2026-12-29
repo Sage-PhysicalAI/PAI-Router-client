@@ -3,6 +3,7 @@
 
 import json
 import threading
+from contextlib import ExitStack
 from unittest.mock import Mock
 
 import numpy as np
@@ -13,7 +14,7 @@ from websockets.exceptions import ConnectionClosed
 from vla_maas_robot import Robot, robotctl
 from vla_maas_robot.adapter import RobotAdapter
 from vla_maas_robot.client import PolicyClient
-from vla_maas_robot.config import GatewayConfig, RobotConfig
+from vla_maas_robot.config import GatewayConfig, RobotConfig, load_robot_config
 from vla_maas_robot.driver import RobotSpec, RobotState
 from vla_maas_robot.testing import MockGateway
 
@@ -28,6 +29,7 @@ class SwitchingGateway(MockGateway):
                              Provides(horizon=4, control_hz=150)),
         }
         self.fault = fault
+        self.timeouts = {}
         self.revisions = {"a": "r1", "b": "r1"}
         self.connections = 0
         self.closed = threading.Event()
@@ -42,8 +44,11 @@ class SwitchingGateway(MockGateway):
             ws.send(packb(contract.to_wire()))
             hello = unpackb(ws.recv())
             self.received.append(hello)
-            ws.send(packb({"type": "ready", "session_id": "binding-" + contract.model,
-                           "revision": self.revisions[contract.model]}))
+            ready = {"type": "ready", "session_id": "binding-" + contract.model,
+                     "revision": self.revisions[contract.model]}
+            if contract.model in self.timeouts:
+                ready["inference_timeout_s"] = self.timeouts[contract.model]
+            ws.send(packb(ready))
             return RobotHello.from_wire(hello)
 
         try:
@@ -115,12 +120,35 @@ def test_select_a_b_a_and_same_model_reuses_one_socket_and_real_contracts():
         assert gateway.closed.wait(1)
 
 
-def test_native_bimanual_pose_reselection_preserves_frames_dimensions_and_revision():
-    frames = {"left": "left_arm_neutral", "right": "right_arm_neutral"}
+def test_full_camera_snapshot_filtered_after_switch_without_mutating_input():
+    with SwitchingGateway() as gateway:
+        client = PolicyClient(gateway.url, "a", "arm", None)
+        robot = hello()
+        robot.images = ["side_2", "front", "wrist"]
+        frames = {"front": np.zeros((16, 24, 3), np.uint8), "wrist": np.zeros((8, 12, 3), np.uint8), "side_2": object()}
+        obs = {"type": "obs", "images": frames, "state": {"joint_pos": np.zeros(6), "gripper": np.ones(1)},
+               "episode_id": "e", "instruction": "go", "seq": 1, "image_history": {"side_2": [object()]}}
+        try:
+            client.connect(robot)
+            assert client.hello.images == robot.images
+            with pytest.raises(ValueError, match="missing image 'front'"):
+                client.request({**obs, "images": {"wrist": frames["wrist"]}})
+            client.request(obs)
+            assert list(gateway.received[-1]["images"]) == ["front"]
+            assert not gateway.received[-1]["image_history"]
+            client.select_model("b", robot)
+            client.request({**obs, "seq": 2, "sensors": {"wrist_ft": {"force": np.zeros(3)}}})
+            assert list(gateway.received[-1]["images"]) == ["wrist"]
+            assert set(obs["images"]) == set(robot.images) and "side_2" in obs["image_history"]
+        finally:
+            client.close()
+
+
+def test_native_bimanual_pose_reselection_preserves_dimensions_and_revision():
     spec = RobotSpec(
         "quanta_x1_pro", 12, np.array([[-3., 3.]] * 12), np.ones(12),
         modes=("bimanual_eef_pose",), has_eef_pose=False, has_bimanual_eef_pose=True,
-        gripper_channels=2, pose_frames=frames, advertise_joint_state=False,
+        gripper_channels=2, advertise_joint_state=False,
     )
     adapter = RobotAdapter(spec, [])
     robot_hello = adapter.hello("quanta-test", jpeg=False)
@@ -129,7 +157,7 @@ def test_native_bimanual_pose_reselection_preserves_frames_dimensions_and_revisi
     with SwitchingGateway() as gateway:
         gateway.contracts = {
             route: ServerHello(
-                route, Requirements(state=["bimanual_eef_pose", "gripper"], pose_frames=frames),
+                route, Requirements(state=["bimanual_eef_pose", "gripper"]),
                 Provides(space="bimanual_eef_pose", fields=["bimanual_eef_pose", "gripper"],
                          horizon=rows, control_hz=hz),
             )
@@ -143,7 +171,7 @@ def test_native_bimanual_pose_reselection_preserves_frames_dimensions_and_revisi
                 if index == 0:
                     socket = client._ws
                 assert client._ws is socket and client.ready["revision"] == f"native-{index}"
-                assert client.hello.pose_frames == frames
+                assert "pose_frame" not in client.hello.to_wire()
                 assert client.hello.field_dims == {"gripper": 2}
                 assert client.hello.action_spaces == ["bimanual_eef_pose"]
                 assert "joint_pos" not in client.hello.state
@@ -157,7 +185,7 @@ def test_native_bimanual_pose_reselection_preserves_frames_dimensions_and_revisi
                 assert np.asarray(commands[0].gripper).shape == (2,)
             assert gateway.connections == 1
             hellos = [RobotHello.from_wire(msg) for msg in gateway.received if msg["type"] == "robot_hello"]
-            assert len(hellos) == 4 and all(not hello.problems() and hello.pose_frames == frames for hello in hellos)
+            assert len(hellos) == 4 and all(not hello.problems() for hello in hellos)
         finally:
             client.close()
         assert gateway.closed.wait(1)
@@ -246,6 +274,7 @@ def config(gateway):
 @pytest.mark.parametrize("already_connected", [False, True])
 def test_robot_use_model_runs_a_b_a_on_one_connection(already_connected):
     with SwitchingGateway() as gateway:
+        gateway.timeouts = {"a": 7.5, "b": 30}
         cfg = config(gateway)
         if not already_connected:
             cfg.gateway.model = ""  # The explicit model needs no constructor default.
@@ -257,6 +286,7 @@ def test_robot_use_model_runs_a_b_a_on_one_connection(already_connected):
                 server = robot.use_model(route) if index else initial
                 assert server is robot.adapter.server is robot.client.server
                 assert server.model == route
+                assert client.request_timeout_s == gateway.timeouts[route]
                 assert robot.client is client and client._ws is socket
                 stats = robot.run_episode(
                     f"step {index}", max_steps=2, mode="dry_run",
@@ -339,6 +369,16 @@ def test_cli_task_reuses_policy_and_preserves_context_recording_and_cleanup(monk
     api = TaskAPI()
     monkeypatch.setattr(robotctl, "TaskClient", lambda *_: api)
     with SwitchingGateway("refuse" if refuse else None) as gateway:
+        gateway.timeouts = {"a": 5, "b": 30}
+        timeouts = {}
+        request = PolicyClient.request
+
+        def track_timeout(client, msg):
+            if msg["type"] == "obs":
+                timeouts[msg["subtask_id"]] = client.request_timeout_s
+            return request(client, msg)
+
+        monkeypatch.setattr(PolicyClient, "request", track_timeout)
         captured = []
         original_driver = robotctl.make_driver
         def make_driver(*args):
@@ -359,6 +399,7 @@ def test_cli_task_reuses_policy_and_preserves_context_recording_and_cleanup(monk
         else:
             assert run() == 0
             assert [r["subtask_id"] for r in api.results] == ["s0", "s1", "s2"]
+            assert timeouts == {"s0": 5, "s1": 30, "s2": 5}
             assert all(r["success"] for r in api.results)  # preserve upstream's execution-based default
             assert len({r["metrics"]["episode_id"] for r in api.results}) == 3
             assert {r["metrics"]["model_version"] for r in api.results} == {"r1"}
@@ -378,3 +419,68 @@ def test_cli_task_reuses_policy_and_preserves_context_recording_and_cleanup(monk
     events = [json.loads(line) for line in (tmp_path / "episodes.jsonl").read_text().splitlines()]
     assert events[0]["kind"] == "plan"
     assert sum(event["kind"] == "result" for event in events) == len(api.results)
+
+
+@pytest.mark.parametrize(("route", "options", "seconds"), [
+    ("gpt63_single_arm", {}, 5),  # Even a known route needs a hint from the gateway.
+    ("other_model", {}, 5),
+    ("other_model", {"request_timeout_s": 12.5}, 12.5),
+])
+def test_timeout_from_robot_file_applies_to_robot_and_cli(tmp_path, route, options, seconds):
+    with MockGateway(model=route) as gateway:
+        path = tmp_path / "arm.yaml"
+        path.write_text(json.dumps({
+            "robot_id": "arm", "driver": {"kind": "mock"},
+            "gateway": {"url": gateway.url, "model": route, "api_key": "test", **options},
+        }))
+        cfg = load_robot_config(path)
+        with Robot.from_config(cfg) as robot:
+            robot.connect()
+            assert robot.client.request_timeout_s == seconds
+            with ExitStack() as stack:
+                client = robotctl._connect(cfg, robot.adapter, stack)
+                assert client.request_timeout_s == seconds
+
+
+@pytest.mark.parametrize("override", [None, 5, 12.5])
+def test_policy_timeout_tracks_active_route_and_preserves_explicit_override(override):
+    with SwitchingGateway() as gateway:
+        gateway.timeouts["b"] = 30
+        client = PolicyClient(gateway.url, "a", "arm", None, request_timeout_s=override)
+        try:
+            client.connect(hello())
+            assert client.request_timeout_s == (override or 5)
+            client.select_model("b", hello())
+            assert client.request_timeout_s == (override or 30)
+            gateway.fault = "refuse"
+            with pytest.raises(ProtocolError):
+                client.select_model("a", hello())
+            assert client.request_timeout_s == (override or 30)
+            gateway.fault = None
+            client.select_model("a", hello())
+            assert client.request_timeout_s == (override or 5)
+            client.select_model("b", hello())
+            client.close()
+            assert client.request_timeout_s == (override or 5)
+            client.connect(hello())
+            assert client.request_timeout_s == (override or 5)
+        finally:
+            client.close()
+
+
+@pytest.mark.parametrize(("hint", "seconds"), [
+    (0.25, 0.25), (30, 30), (300, 300),
+    (0, 5), (-1, 5), (300.1, 5), (float("inf"), 5), (float("nan"), 5),
+    ("30", 5), (True, 5), (None, 5),
+])
+def test_timeout_uses_only_valid_ready_hint_for_current_handshake(hint, seconds):
+    with SwitchingGateway() as gateway:
+        gateway.timeouts = {"a": 20, "b": hint}
+        client = PolicyClient(gateway.url, "a", "arm", None)
+        try:
+            client.connect(hello())
+            assert client.request_timeout_s == 20
+            client.select_model("b", hello())
+            assert client.request_timeout_s == seconds
+        finally:
+            client.close()

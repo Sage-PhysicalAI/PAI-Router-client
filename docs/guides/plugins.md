@@ -50,7 +50,7 @@ with Robot("demo-01", driver={"kind": "demo"}) as robot:
     print(robot.snapshot()["state"].joint_pos)
 ```
 
-The final line prints two zero joint positions. No gateway is needed for a local snapshot. A real driver must report actual limits and supported modes. Return monotonic timestamps and use radians, metres and seconds. Accept absolute targets through `command`. End-effector poses are XYZ plus quaternion XYZW in the arm's base frame. Gripper readings use the driver's declared raw range; the adapter performs protocol normalization.
+The final line prints two zero joint positions. No gateway is needed for a local snapshot. A real driver must report actual limits and supported modes. Return monotonic timestamps and use radians, metres and seconds. Accept absolute targets through `command`. End-effector poses use XYZ plus quaternion XYZW. Convert reported poses and commanded targets in your driver when the model and hardware use different frames. Gripper readings use the driver's declared raw range; the adapter performs protocol normalization.
 
 The built-in handshake advertises `joint_pos` and `joint_vel`. If your driver cannot supply joint velocity, choose a route that does not require it or build an accurate declaration with `PolicyClient`. Do not substitute a constant velocity for a real measurement. Set `has_eef_pose` and `has_gripper` to reflect the hardware. For multiple grippers, set `gripper_channels=N` and use a length-`N` NumPy vector in `RobotState.gripper` and `Command.gripper`, in the same order for readings and targets. All channels share the driver's raw range and the configured gripper calibration.
 

@@ -9,14 +9,14 @@ description: "验证 WebSocket 身份并交换模型与机器人能力。"
 wss://YOUR_SUPPLIED_SERVICE_HOST/v1/robot/<model>/act?robot_id=<id>&embodiment=<embodiment>
 ```
 
-用分配给你的服务地址、模型路由和机器人标识替换相应占位符。`robot_id` 必填，长度为 1–64 个字符，只能使用 ASCII 字母、数字、点、下划线和连字符。填写 `embodiment`，让网关在首次握手前选用对应的要求。模型路由标识使用字母、数字、点、下划线和连字符。
+用分配给你的服务地址、模型路由和机器人标识替换相应占位符。`robot_id` 必填，长度为 1–64 个字符，只能使用 ASCII 字母、数字、点、下划线和连字符。在 `embodiment` 中填写机型 ID。模型路由标识使用字母、数字、点、下划线和连字符。
 
 在 WebSocket 升级请求中加入 `Authorization: Api-Key YOUR_API_KEY` 请求头。网关会在收到推理消息之前验证身份。不要把密钥放在观测或查询字符串中。
 
 ## 握手顺序
 
 1. 服务发送 `server_hello`，包含 `protocol`、`model`、`requires` 和 `provides`。
-2. 发送包含机器人实际能力及 `protocol: "maas-robot/1"` 的 `robot_hello`。
+2. 发送包含机器人实际能力及 `protocol: "maas-robot/2"` 的 `robot_hello`。
 3. 等待 `ready` 后再发送观测。
 
 `robot_hello` 中的机器人 ID 必须等于 URL 中的 `robot_id`。如果 URL 中指定了机器人形态，也必须与握手中的值一致。如果声明不兼容，网关会返回 `error`，然后以代码 `4400` 关闭连接。收到契约后要及时发送声明。遇到超时或传输故障，连接可能直接关闭，不返回二进制错误。
@@ -27,7 +27,7 @@ wss://YOUR_SUPPLIED_SERVICE_HOST/v1/robot/<model>/act?robot_id=<id>&embodiment=<
 # service -> robot
 {
     "type": "server_hello",
-    "protocol": "maas-robot/1",
+    "protocol": "maas-robot/2",
     "model": "example_route",
     "requires": {"images": {"front": [224, 224]}, "state": ["joint_pos", "gripper"]},
     "provides": {
@@ -38,7 +38,7 @@ wss://YOUR_SUPPLIED_SERVICE_HOST/v1/robot/<model>/act?robot_id=<id>&embodiment=<
 # robot -> service
 {
     "type": "robot_hello",
-    "protocol": "maas-robot/1",
+    "protocol": "maas-robot/2",
     "robot_id": "example_robot",
     "embodiment": "example_embodiment",
     "dof": 6,
@@ -51,12 +51,15 @@ wss://YOUR_SUPPLIED_SERVICE_HOST/v1/robot/<model>/act?robot_id=<id>&embodiment=<
 }
 ```
 
+若机器人上报或执行末端位姿，请在驱动中核对[坐标约定](../models/compatibility.md)。握手只检查接口能力。
+
 ready 消息的形式如下：
 
 ```python
 {
     "type": "ready",
     "session_id": "...",
+    "inference_timeout_s": 5,
     # Optional metadata may also be present:
     "revision": "...",
     "card_rev": "...",
@@ -67,13 +70,15 @@ ready 消息的形式如下：
 
 请保留已知元数据用于诊断，并忽略未知键。部分可选值可能为 `null`。
 
+网关通过 `inference_timeout_s` 下发当前模型的推理超时，单位为秒。网关优先采用显式配置的 `request_timeout_s`。未配置时，带 `llm` 或 `cloud_api` 标签的模型默认 30 秒，其他模型默认 5 秒。SDK 接受大于 0 且不超过 300 的数值。字段缺失或无效时回退到 5 秒。客户端显式设置的 `request_timeout_s` 优先于网关下发的值，仅对本地等待生效。
+
 ## 协商可选输入
 
 `requires.images` 列出相机角色和所需尺寸；`requires.state` 列出标准状态字段。如果契约需要传感器，`requires.sensors` 会列出每个传感器所需的通道。机器人在 `robot_hello.sensors` 中声明通道形状。这些传感器输入不会改变可用动作空间。请参阅[消息辅助函数](../sdk/messages.md)和[传感器读数](../guides/sensors.md)。
 
-当前的 `PolicyClient.connect()` 会在握手中发送你声明的所有标准相机角色。自定义角色只在服务端请求时发送，传感器也只发送 `requires.sensors` 点名的那些，通道布局沿用原声明。此后的观测中，高层 `Robot` 封装只发送服务要求的通道。直接使用 `PolicyClient.request()` 时，由应用自行构建观测映射。
+`PolicyClient.connect()` 会在握手中声明全部相机角色，包括自定义角色。机器人必须提供每个必需的视角，额外视角和角色顺序不影响匹配。`PolicyClient.request()` 只发送当前模型需要的图像和历史帧。
 
-这些能力仍使用 `maas-robot/1`。客户端会省略不用的传感器字段，以兼容现有不使用传感器的契约；与旧版网关连接时，也会省略网关未请求的自定义相机角色。旧版 SDK 可能无法解析要求传感器的握手消息，请使用支持该路由所需输入的客户端和网关。自行实现协议时，也要按同样的规则筛选能力。
+客户端只声明 `requires.sensors` 要求的传感器，通道布局沿用原声明。此后的观测中，高层 `Robot` 封装只发送所需的通道。直接使用 `PolicyClient.request()` 时，由应用自行构建观测映射。
 
 想确认托管路由是否接受自定义相机角色或传感器输入，请查阅分配给你的网关所返回的契约。仅凭 SDK 支持这些功能，无法判断路由是否接受对应输入。
 

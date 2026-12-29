@@ -9,7 +9,7 @@ description: "了解托管服务边界、SDK 获取方式、机器人兼容性�
 
 ## 在哪里获取 SDK？
 
-可以使用接入方提供的 MaaS-client 下载包。如果有访问权限，也可以从 [MaaS-client 仓库](https://github.com/PJ-EAI/MaaS-client)安装。[安装指南](installation.md)介绍了两种安装方式，并注明验证示例所用的 SDK 版本。安装无需服务端仓库。
+可以使用接入方提供的 MaaS-client 下载包。如果有访问权限，也可以从 [MaaS-client 仓库](https://github.com/Sage-PhysicalAI/PAI-Router-client)安装。[安装指南](installation.md)介绍了两种安装方式，并注明验证示例所用的 SDK 版本。安装无需服务端仓库。
 
 ## 首次调用需要机器人或 API key 吗？
 

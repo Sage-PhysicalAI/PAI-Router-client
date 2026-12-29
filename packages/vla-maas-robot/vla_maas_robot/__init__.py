@@ -23,7 +23,7 @@ from vla_maas_robot.robot import Robot
 from vla_maas_robot.sensors import FunctionSensor, Sensor
 from vla_maas_robot.task import TaskClient, TaskError
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "Camera",
