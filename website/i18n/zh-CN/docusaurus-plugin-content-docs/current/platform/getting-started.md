@@ -7,7 +7,7 @@ description: "从 tenant API key、数据面地址到第一个 dry_run 请求的
 
 ## 1. 准备 Key 和网关地址
 
-在[接入设置](https://baigong.shlab.org.cn/setup)选择当前组织，打开「API 设置」取得网关地址。已有 Key 可直接使用，新 Key 在创建时复制保存。在同一个 Bash 终端分别执行以下命令，按提示输入组织网关地址和 Key。
+在[接入设置](https://pai-router.shlab.org.cn/setup)选择当前组织，打开「API 设置」取得网关地址。已有 Key 可直接使用，新 Key 在创建时复制保存。在同一个 Bash 终端分别执行以下命令，按提示输入组织网关地址和 Key。
 
 ```bash
 read -r -p '组织网关地址：' MAAS_GATEWAY
@@ -42,11 +42,13 @@ robotctl models --gateway "$MAAS_GATEWAY"
 
 ## 4. 为模拟机械臂选择路由
 
+查看上一步的候选路由详情。例如，如果列表中有 `pi05_mock`，运行以下命令。其他路由请替换为列表里的实际 ID。
+
 ```bash
-robotctl models --gateway "$MAAS_GATEWAY" --embodiment mock
+robotctl models --gateway "$MAAS_GATEWAY" --model pi05_mock
 ```
 
-匹配行以路由 ID 开头，后面列出 `robot types: mock` 或包含 `mock` 的机型列表。如果终端提示 `no /act model route this key may use for embodiment 'mock'`，表示查询成功但未找到兼容路由，此时退出码也可能为 0。
+默认模拟臂提供 `front` 和 `wrist` 两路相机、6 维关节位置和 1 维夹爪状态，接受关节位置及夹爪控制。核对路由的 `requires` 和 `provides`，再用下文的 `robotctl check` 验证握手。
 
 - **查到匹配路由。** 分别输入该行开头的路由 ID 和上一步确认的机器人 ID，然后生成配置。
 - **没有匹配路由。** 在仓库根目录运行 `make demo`，可按[无硬件测试](../guides/testing.md)验证本机收发。需要验证线上动作时，向服务方提供组织、机型与任务，确认授权路由及匹配的观测样例。客户仓库的 `docs/tutorials/maas-101.md` 提供六轴 Piper 录制观测及单帧脚本，适用于其指定的 Piper 契约。

@@ -42,7 +42,6 @@ curl -H "Authorization: Api-Key $VLA_MAAS_API_KEY" \
 | `checkpoint`、`model_type` | 当前路由的模型标签 |
 | `revision` | 当前模型版本，在线替换后会变化 |
 | `card`、`card_rev` | 使用的模型卡及契约版本 |
-| `embodiments` | 支持的机器人类型；为空表示没有限制 |
 | `act` | 是否提供标准 `/act` 接口 |
 | `backends`、`backends_up` | 后端数量和健康数量 |
 
@@ -56,7 +55,7 @@ curl -H "Authorization: Api-Key $VLA_MAAS_API_KEY" \
 返回模型卡、需要的相机角色和状态字段，以及 `/act` 提供的动作空间、horizon 和
 `control_hz`。
 
-按机型过滤可用 `/v1/models?embodiment=piper`。HTTP 200 和空列表表示该 Key 此次筛选无匹配；查询不存在的路由 ID 可返回 404。CLI 默认列出标准路由，`robotctl models --gateway "$MAAS_GATEWAY" --all` 同时列出原生路由。
+CLI 默认列出支持标准接口的路由。加上 `--all` 可查看原生接口路由。
 
 ### 机型目录
 
@@ -70,7 +69,7 @@ curl -H "Authorization: Api-Key $VLA_MAAS_API_KEY" \
 ## 标准机器人协议（`/act`）
 
 ```text
-wss://gw.baigong.shlab.org.cn/v1/robot/<model>/act?robot_id=<id>[&embodiment=<type>]
+wss://pai-router.shlab.org.cn/gateway/v1/robot/<model>/act?robot_id=<id>[&embodiment=<type>]
 ```
 
 连接后：
@@ -110,7 +109,7 @@ reply = client.request(obs)
 | 回复示例 | 返回数组 | 含义 |
 | --- | --- | --- |
 | 六轴本机测试网关，30 Hz | `joint_pos (10,6)`、`gripper (10,1)` | 每行给出六个绝对关节角（rad）和一个开度。第 2 行对应 `t_obs + 1/30 s`。 |
-| FR3 线上单帧，30 Hz，合成输入 | `eef_pose (40,7)`、`gripper (40,1)` | 每行是基座系中的绝对位姿（xyz 米、四元数 xyzw）和开度（0 闭合，1 张开）。这次验证了动作回复。 |
+| FR3 线上单帧，30 Hz，合成输入 | `eef_pose (40,7)`、`gripper (40,1)` | 每行是基座系中的末端位姿绝对目标（xyz 米、四元数 xyzw）和开度（0 闭合，1 张开）。这次验证了动作回复。 |
 
 收到 `stop` 时清空待执行目标、保持并结束当前回合。收到 `error` 时记录原因，使用 `PolicyClient` 的程序通过异常处理该回复。专用仿真动作按其路由契约解读。
 
@@ -119,7 +118,7 @@ reply = client.request(obs)
 ## 原生 OpenPI（`/openpi`）
 
 ```text
-wss://gw.baigong.shlab.org.cn/v1/robot/<model>/openpi
+wss://pai-router.shlab.org.cn/gateway/v1/robot/<model>/openpi
 ```
 
 原生 OpenPI 客户端使用这个地址。网关按会话选择后端并原样转发帧。按该路由提供的原生客户端、鉴权方式、观测键和动作列约定收发数据。

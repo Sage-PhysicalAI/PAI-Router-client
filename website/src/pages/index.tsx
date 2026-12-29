@@ -29,7 +29,7 @@ export default function Home() {
         </div>
         <RequestPath/>
       </section>
-      <div className={styles.strip}><span>{zh ? '推理协议' : 'INFERENCE PROTOCOL'}</span><div>{zh ? '观测' : 'Observe'}<b>→</b>{zh ? '推理' : 'Infer'}<b>→</b>{zh ? '执行' : 'Act'}</div><code>maas-robot/1</code></div>
+      <div className={styles.strip}><span>{zh ? '推理协议' : 'INFERENCE PROTOCOL'}</span><div>{zh ? '观测' : 'Observe'}<b>→</b>{zh ? '推理' : 'Infer'}<b>→</b>{zh ? '执行' : 'Act'}</div><code>maas-robot/2</code></div>
       <section className={styles.paths}><div className={styles.sectionTitle}><h2>{zh ? '接入指南' : 'Integration guides'}</h2><Link to="/docs/api/session">{zh ? 'API 参考 ↗' : 'API reference ↗'}</Link></div><div className={styles.cards}>{paths.map(([eyebrow,title,description,href])=><Link className={styles.card} key={href} to={href}><span className={styles.eyebrow}>{eyebrow}</span><h3>{title}<span aria-hidden="true">↗</span></h3><p>{description}</p></Link>)}</div></section>
       <section className={styles.reading}><div><div className={styles.kicker}>{zh ? '观测与动作' : 'OBSERVATIONS AND ACTIONS'}</div><h2>{zh ? '先核对模型的输入和输出' : 'Check your model’s inputs and outputs'}</h2></div><div><p>{zh ? '发请求前，先确认模型需要的图像格式、状态字段和单位。MaaS 返回绝对动作目标；动作块指南说明了如何按控制频率为每行目标安排执行时间。' : 'Before sending a request, check the image formats, state fields, and units the model expects. MaaS returns absolute targets. The action chunk guide explains how to schedule each row at the control rate.'}</p><Link to="/docs/guides/action-chunks">{zh ? '理解动作块 →' : 'Understand action chunks →'}</Link></div></section>
     </main>

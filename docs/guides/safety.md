@@ -23,7 +23,7 @@ For `joint_pos`, the filter first clips targets to `spec.joint_limits` with a ma
 
 For `eef_pose`, a configured workspace first clips target XYZ to a box aligned with the driver's base axes. Measured XYZ more than 1 mm outside the box on any axis stops the episode. The filter then clips position change per axis using `max_eef_step_m` (default `0.02` metres per tick), scaled in slow mode. The result can still be outside the box if the step reference starts outside it. The filter cannot limit the first step if it has neither a measured pose nor a previous target. These checks do not bound orientation changes or detect collisions.
 
-The filter also clips gripper targets to the driver's raw range and rejects command spaces the driver does not support. Before filtering, the adapter checks the arm action space, shape and whether values are finite. It may ignore extra gripper columns. The filter does not validate measured state for finiteness. Require fresh, finite driver feedback and verify the exact action fields and widths for your integration. [`PolicyClient`](../sdk/policy-client.md) alone does not filter targets.
+The filter also clips gripper targets to the driver's raw range and rejects command spaces the driver does not support. Before filtering, the adapter checks the arm action space, shape and whether values are finite. It rejects gripper commands with a mismatched channel count. The filter does not validate measured state for finiteness. Require fresh, finite driver feedback and verify the exact action fields and widths for your integration. [`PolicyClient`](../sdk/policy-client.md) alone does not filter targets.
 
 ## Clamp streaks and diagnostics
 

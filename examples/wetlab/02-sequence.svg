@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1510" viewBox="0 0 1240 1510" role="img"><title>一次 instruction 如何执行与返回</title><defs>
+<marker id="h435e75" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#435e75"/></marker>
+<marker id="h3156ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#3156ad"/></marker>
+<marker id="h00776c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#00776c"/></marker>
+<marker id="h132e43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#132e43"/></marker>
+<marker id="h91500f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#91500f"/></marker>
+</defs>
+<rect x="0" y="0" width="1240" height="1510" rx="0" fill="#f8fbfd" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1240" height="155" rx="0" fill="#132e43" stroke="none" stroke-width="1.5"/>
+<text x="42" y="39" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#9ce2d3" font-size="18" font-weight="700" text-anchor="start">WETLAB    /    G2     +     MAAS                                         RUNBOOK    •    02</text>
+<text x="42" y="92" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="39" font-weight="700" text-anchor="start">一次 instruction 如何执行与返回</text>
+<text x="42" y="132" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#d2e1ed" font-size="20" font-weight="400" text-anchor="start">G2 模型执行入口  /  每个动作块重复采集、确认、封存和回传  /  实线为调用或返回，虚线为异步上传</text>
+<rect x="13" y="182" width="184" height="80" rx="9" fill="#132e43" stroke="none" stroke-width="1.5"/>
+<text x="105" y="215" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">用户</text>
+<text x="105" y="243" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">应用 / 脚本</text>
+<path d="M105 262 V1230" fill="none" stroke="#afc3d2" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" />
+<rect x="226" y="182" width="184" height="80" rx="9" fill="#3156ad" stroke="none" stroke-width="1.5"/>
+<text x="318" y="215" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">MaaS-client</text>
+<text x="318" y="243" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">HTTPS 客户端</text>
+<path d="M318 262 V1230" fill="none" stroke="#afc3d2" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" />
+<rect x="478" y="182" width="184" height="80" rx="9" fill="#132e43" stroke="none" stroke-width="1.5"/>
+<text x="570" y="215" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">MaaS</text>
+<text x="570" y="243" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">WetLab 服务</text>
+<path d="M570 262 V1230" fill="none" stroke="#afc3d2" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" />
+<rect x="744" y="182" width="184" height="80" rx="9" fill="#00776c" stroke="none" stroke-width="1.5"/>
+<text x="836" y="215" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">Edge runner</text>
+<text x="836" y="243" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">MaaS-client 边缘端</text>
+<path d="M836 262 V1230" fill="none" stroke="#afc3d2" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" />
+<rect x="1020" y="182" width="184" height="80" rx="9" fill="#00776c" stroke="none" stroke-width="1.5"/>
+<text x="1112" y="215" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">G2</text>
+<text x="1112" y="243" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">G202 或 G203</text>
+<path d="M1112 262 V1230" fill="none" stroke="#afc3d2" stroke-width="2" stroke-linejoin="round" stroke-dasharray="8 6" />
+<rect x="25" y="282" width="1190" height="40" rx="6" fill="#ebf1ff" stroke="none" stroke-width="1.5"/>
+<text x="43" y="309" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="19" font-weight="700" text-anchor="start">A    提交之前   /   GET 模型卡与 POST plan 只预览，现场确认后再执行</text>
+<path d="M105 367 H318" fill="none" stroke="#132e43" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h132e43)" />
+<text x="82" y="358" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="600" text-anchor="start">01   instruction + embodiment（会话 ID 可选）</text>
+<path d="M318 414 H570" fill="none" stroke="#132e43" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h132e43)" />
+<text x="243" y="405" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="600" text-anchor="start">02   POST /runs   ·   API Key + Idempotency-Key</text>
+<rect x="417" y="433" width="732" height="41" rx="8" fill="#ffffff" stroke="#cfdce4" stroke-width="1.5"/>
+<text x="431" y="460" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="400" text-anchor="start">MaaS 检查权限、幂等键、指令映射和机器人锁。忙时返回 409，不排队。</text>
+<path d="M570 517 H318" fill="none" stroke="#132e43" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h132e43)" />
+<text x="270" y="508" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="600" text-anchor="start">03   HTTP 200   /   run.started + run_id</text>
+<rect x="25" y="538" width="1190" height="40" rx="6" fill="#e6f6f1" stroke="none" stroke-width="1.5"/>
+<text x="43" y="565" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">B    每个动作块   /   等录制就绪再下发，同机上一块未确认时不执行下一块</text>
+<path d="M570 623 H836" fill="none" stroke="#132e43" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h132e43)" />
+<text x="504" y="614" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="600" text-anchor="start">04   WebSocket   ·   recorder.start</text>
+<path d="M836 670 H1112" fill="none" stroke="#132e43" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h132e43)" />
+<text x="821" y="661" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="600" text-anchor="start">05   开启分块录制，等待 READY</text>
+<path d="M570 717 H836" fill="none" stroke="#132e43" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h132e43)" />
+<text x="579" y="708" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="600" text-anchor="start">06   应用或夹爪命令</text>
+<path d="M836 764 H1112" fill="none" stroke="#132e43" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h132e43)" />
+<text x="829" y="755" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="600" text-anchor="start">07   MQTT 应用 / HTTP 夹爪</text>
+<path d="M1112 812 H836" fill="none" stroke="#00776c" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h00776c)" />
+<text x="820" y="803" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="18" font-weight="600" text-anchor="start">08   执行 ID 匹配成功 / 夹爪到位</text>
+<path d="M836 859 H570" fill="none" stroke="#00776c" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h00776c)" />
+<text x="593" y="850" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="18" font-weight="600" text-anchor="start">09   确认执行结果</text>
+<path d="M570 905 H836" fill="none" stroke="#132e43" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h132e43)" />
+<text x="591" y="896" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="600" text-anchor="start">10   recorder.finish</text>
+<path d="M836 951 H1112" fill="none" stroke="#132e43" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h132e43)" />
+<text x="820" y="942" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="600" text-anchor="start">11   封存状态，视频后台收尾</text>
+<path d="M836 999 H570" fill="none" stroke="#00776c" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h00776c)" />
+<text x="564" y="990" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="18" font-weight="600" text-anchor="start">12   分批上报五路原始状态</text>
+<rect x="25" y="1017" width="1190" height="40" rx="6" fill="#ebf1ff" stroke="none" stroke-width="1.5"/>
+<text x="43" y="1044" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="19" font-weight="700" text-anchor="start">C    用户数据流   /   同一次 HTTP 响应按行返回 NDJSON，动作与数据事件可能交错</text>
+<path d="M570 1101 H318" fill="none" stroke="#3156ad" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h3156ad)" />
+<text x="207" y="1092" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="600" text-anchor="start">13   chunk.motion_end  ·  sample  ·  chunk.data_end</text>
+<path d="M318 1150 H105" fill="none" stroke="#3156ad" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h3156ad)" />
+<text x="60" y="1141" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="600" text-anchor="start">14   逐块通知用户，按 block / source / seq 接收</text>
+<path d="M570 1201 H105" fill="none" stroke="#3156ad" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h3156ad)" />
+<text x="57" y="1192" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="600" text-anchor="start">15   motion.end  ·  stream.end  ·  单次与整轮路径</text>
+<rect x="764" y="1086" width="404" height="107" rx="11" fill="#ffffff" stroke="#bed2db" stroke-width="1.5"/>
+<text x="781" y="1118" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">多块指令会继续执行下一块</text>
+<text x="781" y="1151" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="400" text-anchor="start">例如开门 #3 → #4 无需再次请求。</text>
+<text x="781" y="1178" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="400" text-anchor="start">全部完成后核对 pending 与缺失项。</text>
+<rect x="25" y="1234" width="1190" height="40" rx="6" fill="#fff3db" stroke="none" stroke-width="1.5"/>
+<text x="43" y="1261" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#91500f" font-size="19" font-weight="700" text-anchor="start">D    后台并行   /   不阻塞用户等待原始状态，完成后核对整轮数据集</text>
+<rect x="39" y="1304" width="323" height="54" rx="9" fill="#ffffff" stroke="#d8e1e8" stroke-width="1.5"/>
+<text x="200.5" y="1339" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="700" text-anchor="middle">Edge  ·  打包与 LeRobot 转换</text>
+<rect x="446" y="1304" width="295" height="54" rx="9" fill="#ffffff" stroke="#d8e1e8" stroke-width="1.5"/>
+<text x="593.5" y="1339" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="700" text-anchor="middle">OSS  ·  每块独立数据集</text>
+<rect x="828" y="1304" width="368" height="54" rx="9" fill="#ffffff" stroke="#d8e1e8" stroke-width="1.5"/>
+<text x="1012.0" y="1339" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="700" text-anchor="middle">MaaS  ·  整轮数据集发布</text>
+<path d="M362 1331 H444" fill="none" stroke="#91500f" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h91500f)" stroke-dasharray="8 6" />
+<path d="M741 1331 H826" fill="none" stroke="#91500f" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h91500f)" stroke-dasharray="8 6" />
+<text x="42" y="1404" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">Edge 上传后向 MaaS 上报 recording.finished。父目录的 meta/info.json 列出本次 run 的 datasets。</text>
+<text x="42" y="1444" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#435e75" font-size="19" font-weight="400" text-anchor="start">用户用 GET /events?follow=false 复查上传，具备存储权限后再读取 manifest_uri。</text>
+<text x="42" y="1480" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#435e75" font-size="19" font-weight="400" text-anchor="start">整轮用 GET 模型路径/workflow-sessions/{workflow_session_id} 查询。R7 就绪后读取 workflow_dataset_uri。</text>
+</svg>

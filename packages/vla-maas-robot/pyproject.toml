@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vla-maas-robot"
-version = "0.2.0"
+version = "0.3.0"
 description = "Robot-side client of the VLA MaaS: drivers, cameras, safety filter and control loop"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 # Never add vllm, vllm-omni, torch or the gateway here: this package runs on robot PCs.
-dependencies = ["vla-maas-protocol>=0.2,<0.3", "numpy", "pyyaml", "websockets>=13"]
+# WebSocket clients also honor system SOCKS proxies, including macOS network settings.
+dependencies = ["vla-maas-protocol>=0.3,<0.4", "numpy", "pyyaml", "websockets>=13", "python-socks>=2.4", "paho-mqtt>=2.0", "pexpect>=4.9"]
 
 [project.optional-dependencies]
 jpeg = ["pillow"]
@@ -22,6 +23,7 @@ test = ["pytest", "pillow"]
 
 [project.scripts]
 robotctl = "vla_maas_robot.robotctl:main"
+maas-edge-runner = "vla_maas_robot.wetlab_runner:main"
 
 [tool.setuptools]
 packages = ["vla_maas_robot", "vla_maas_robot.drivers", "vla_maas_robot.drivers.quanta"]

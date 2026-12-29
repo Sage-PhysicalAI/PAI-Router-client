@@ -43,6 +43,8 @@ venv, then `uv pip install ...`).
 | `robot.py` | `Robot`: an arm, cameras, sensors and a gateway session from Python |
 | `testing.py` | Conformance checks (`check_driver`, `check_camera`, `check_sensor`) and `MockGateway` |
 | `scaffold.py` | `robotctl scaffold`: a plugin package for a new arm |
+| `wetlab_runner.py` | `maas-edge-runner`: outbound WebSocket to the wet-lab service, runs MQTT/HTTP robot commands on the robot LAN |
+| `wetlab_recorder.py` | Edge-runner trajectory recorder: starts/stops the robot recording script over SSH, converts to LeRobot v3, uploads to S3, reports datasets |
 
 | Driver | Arm | Extra | Example |
 | --- | --- | --- | --- |
@@ -50,7 +52,7 @@ venv, then `uv pip install ...`).
 | `piper` | AgileX Piper over CAN (`piper_sdk`) | `piper` | [robots/piper.yaml](robots/piper.yaml) |
 | `arx` | ARX X5 over slcan (realarm's `bimanual` stack, Python 3.11 venv) | none | [robots/arx.yaml](robots/arx.yaml) |
 | `quanta_x1_pro` | X Square (自变量) Quanta X1 Pro dual arm over the vendor gRPC SDK + ROS 2; cameras kind `quanta` | `quanta` | [robots/quanta_x1_pro.yaml](robots/quanta_x1_pro.yaml) |
-| `quanta_x1_pro_eef` | Quanta X1 Pro native dual end poses, left/right arm-neutral frames | `quanta` | [robots/quanta-wallx-eef-readonly.yaml](robots/quanta-wallx-eef-readonly.yaml) |
+| `quanta_x1_pro_eef` | Quanta X1 Pro native dual end poses, each in its arm’s neutral frame | `quanta` | [robots/quanta-wallx-eef-readonly.yaml](robots/quanta-wallx-eef-readonly.yaml) |
 
 Your own arm, camera or sensor needs no change here: see the
 [developer guide](../../docs/guides/plugins.md). Franka (via `franky`) and
@@ -118,8 +120,8 @@ Notes:
 
 The separate `quanta_x1_pro_eef` driver sends `bimanual_eef_pose` to
 `wallx_quanta_x1_pro_eef`: left `[x,y,z,qx,qy,qz,qw]`, then right, in metres
-and xyzw quaternions. The frames are exactly `left_arm_neutral` and
-`right_arm_neutral`; the handshake requires these names on both ends. Two
+and xyzw quaternions. The driver checks each arm's native neutral frame
+on feedback and uses it for targets. Two
 normalized gripper values travel in a separate field. No joints or IK pass
 through the MaaS pose route. Local joint feedback is still checked by the
 driver for limits and freshness.
@@ -265,8 +267,8 @@ neutral-frame bounds are measured on the rig.
 ```bash
 robotctl detect                        # arm guess (from the CAN adapter) and cameras, with roles
 robotctl sdk --driver piper --install  # pip installs what it can, prints the manual steps
-robotctl models --gateway wss://gw.baigong.shlab.org.cn --embodiment piper   # models this robot key may use
-robotctl init --gateway wss://gw.baigong.shlab.org.cn --model pi05_piper --out robots/piper-01.yaml
+robotctl models --gateway wss://pai-router.shlab.org.cn/gateway --embodiment piper   # models this robot key may use
+robotctl init --gateway wss://pai-router.shlab.org.cn/gateway --model pi05_piper --out robots/piper-01.yaml
 robotctl check --robot robots/piper-01.yaml
 ```
 
@@ -279,9 +281,11 @@ receives), write the YAML, self-check, and run. The console runs `dry_run` and
 
 Detection is a heuristic: ARX X5 is an slcan interface plus `/dev/arxcan*`,
 Piper a `gs_usb` CAN adapter. `check` confirms it, since the driver reports
-its own embodiment. The camera count is whatever is plugged in: a camera named
-"wrist" gets `wrist`, the rest `front`, `wrist`, `top`, ... in order; the
-robot may send more roles than a model needs, and `check` lists the unused ones.
+its own embodiment. Review detected camera roles against the actual views.
+Use `front` for the scene, `wrist` for a single wrist and `wrist_left` and
+`wrist_right` for dual wrists. Keep SDK stream names in the camera settings.
+The robot offers every configured role in the handshake. Inference uses only
+the requested views. `check` lists unused roles and flags missing ones.
 
 ## Use
 
@@ -372,3 +376,53 @@ with robot:
 ```
 
 The CLI exposes the same choice with `robotctl task --model-pool custom ...`.
+
+## Confirmed wet-lab actions
+
+`robotctl wetlab actions` or `client.list_actions()` lists diagram numbers and approved plans.
+With an operator present and a compatible runner, `robotctl wetlab action --runner proteinlab-1 --blocks 3 4 --watch`
+executes the two steps of opening the fridge. The SDK equivalent is
+`client.run_action(runner="proteinlab-1", instruction="Open the fridge door").wait()`.
+Check for `finished` before continuing. A 409 response does not queue an action.
+`client.plan_action(instruction, planner=adapter)` validates a model proposal without dispatching it.
+The adapter takes a dict with instruction and actions and returns a dict with blocks.
+The optional `model="sagevla-a2-g2"` selects a catalog route with no neural inference.
+When recording and backflow are configured, each confirmed action triggers a separate capture
+finalization and background upload. Check `recording.finished` for each node in the run logs.
+
+## Wet-lab edge runner recording
+
+`maas-edge-runner` (entry point `vla_maas_robot.wetlab_runner`) also serves
+`recorder.start` / `recorder.finish` from the wet-lab workflow service. When
+`MAAS_WETLAB_RECORDER_ENABLED=1` it starts the robot recording script over SSH
+(`MAAS_WETLAB_RECORDER_SSH_USER` / `_SSH_PASSWORD`, serials from
+`MAAS_WETLAB_ROBOT_SERIALS`), copies the session to
+`MAAS_WETLAB_RECORDER_LOCAL_ROOT`, converts it with
+`MAAS_WETLAB_RECORDER_CONVERTER` (`convert_run_to_lerobot_v3.py`), uploads it
+to S3 with `MAAS_WETLAB_RECORDER_UPLOADER` (`upload_lerobot_dataset.py`,
+credentials from `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` and
+`MAAS_BACKFLOW_S3_ENDPOINT`), and reports the dataset to
+`POST /v1/wet-lab-runs/{run_id}/recordings`. Requires the `pexpect`
+dependency. See `tests/test_wetlab_recorder.py`.
+
+
+## G2 recording and completion
+
+When backflow is enabled, read `session_id`, `s3_path` and `manifest_uri` from the G2 result. Upload continues asynchronously. Wait for the parent index at `manifest_uri` to list all expected datasets before consuming the whole run. If the service reports Execution error. Do not send any further commands. stop submitting commands for the affected robot until an operator verifies recovery. The recorder logs script verification and capture startup separately as `verify_s` and `capture_ready_s`.
+
+### WetLab calls
+
+Use a new UUID as `idempotency_key` for each logical operation on act, g2_execute, run_action or create_run. Keep the original UUID and body on retries. A replay starts the trajectory at the beginning. If the run ID is known, use act_result. The G2 runner can keep ROS and GDK warm with MAAS_WETLAB_RECORDER_RESIDENT=1 and close each capture on confirmed feedback. The deployed retention policy keeps both new and existing recordings.
+
+### Optional cleanup (disabled)
+
+The dedicated G2 runner supports a single gzip tar stream over SSH with `MAAS_WETLAB_RECORDER_ARCHIVE=1`. A separate opt-in flag, `MAAS_WETLAB_RECORDER_CLEANUP_VERIFIED=1`, enables SHA-256 readback and cleanup of newly captured G202/G203 sessions. The recorder and uploader scripts must be upgraded together. Only a cleanly stopped capture with a matching receipt, matching local raw copy, verified dataset and positive service acknowledgement qualifies. The runner retains its raw copy. Check `robot_cleanup` in the local result and investigate any unconfirmed cleanup before taking manual action.
+
+### G2 workflow sessions
+
+See the [11-request guide](../../examples/wetlab/G2-Guide.md) for the two parallel branches.
+Start with `Open the fridge door` and use the same API key for automatic grouping.
+Alternatively, pass one lowercase UUIDv4 as `workflow_session_id` for all eleven `WetLabClient.act` or
+`g2_execute` calls and a separate `idempotency_key` for each operation. Check
+`client.g2_workflow(workflow_session_id)["workflow_status"]` before downloading.
+Only `ready` confirms that `workflow_manifest_uri` indexes all 21 datasets.

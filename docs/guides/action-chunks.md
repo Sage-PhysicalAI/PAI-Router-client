@@ -11,7 +11,7 @@ For a robot with six joints and one gripper channel, a 50-row response contains 
 
 Before using `actions`, match `seq` and `t_obs` to your request and check the response's `type`, `space`, `mode`, and `control_hz` against the session. For your own controller, require the advertised fields, the expected width of each field, the same nonzero row count across fields, and finite values. `PolicyClient` does not do these checks for you.
 
-The standard inference response uses `mode: "absolute"`. A joint target is a position in radians. End-effector targets are absolute base-frame XYZ in metres plus `xyzw` orientation. Gripper targets are normalized openings in `[0, 1]`. When present, base targets are absolute X and Y in metres and yaw in radians in the agreed world or odometry frame.
+The standard inference response uses `mode: "absolute"`. A joint target is a position in radians. End-effector targets are absolute XYZ in metres plus `xyzw` orientation in the model’s coordinate frame. Gripper targets are normalized openings in `[0, 1]`. When present, base targets are absolute X and Y in metres and yaw in radians in the agreed world or odometry frame.
 
 If the policy predicts deltas internally, the service converts them to absolute targets. Treating those targets as deltas produces incorrect motion.
 

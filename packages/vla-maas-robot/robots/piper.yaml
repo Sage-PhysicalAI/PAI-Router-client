@@ -2,7 +2,7 @@
 # First run: robotctl check, then run in dry_run (the default), then --mode slow.
 robot_id: piper-01
 gateway:
-  url: wss://gw.baigong.shlab.org.cn    # cloud gateway behind TLS
+  url: wss://pai-router.shlab.org.cn/gateway    # cloud gateway behind TLS
   model: pi05_piper                 # gateway route; the gateway's adapter knows the model
   api_key_env: VLA_MAAS_API_KEY     # this robot's own key
 driver:

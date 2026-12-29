@@ -1,0 +1,14 @@
+﻿embodiment,instruction,action_chunk_indices,aliases
+g203,Open the fridge door,"[3, 4]",Open the refrigerator door / Open the refrigerator / Open the fridge / Open fridge door / Open refrigerator door / 开冰箱门 / 打开冰箱门
+g203,Pick up the item from the fridge,"[5, 6, 7]",Pick up the item from the refrigerator / Take the item out of the fridge / 在冰箱里取物
+g203,Close the fridge door,[8],Close the refrigerator door / Close the refrigerator / Close the fridge / Close fridge door / Close refrigerator door / 关冰箱门
+g203,Move from the fridge to the table,[9],Move from the refrigerator to the table / Move from the fridge to the desk / 从冰箱到桌子
+g203,Place the item on the table,"[10, 11, 12]",Put the item on the table / Place the item on the desk / 放到桌上
+g203,Return from the table to the fridge and reset the arm,"[19, 20]",Return to the fridge and reset robot 3's arm
+g202,Pick up the item from the table and move to the workstation,"[13, 14, 15, 16, 17]",Pick up the item from the desk and move to the workstation
+g202,Place the item at the workstation,"[21, 22, 23]",Place the item on the workstation / 放到工位
+g202,Return from the workstation to the table,[25],Move from the workstation to the table / Return from the workstation to the desk / 从工位回桌子
+g203,Return from the table to the fridge,[19],Move from the table to the fridge / Return from the desk to the fridge / 从桌子回冰箱
+g203,Reset robot 3's arm,[20],Reset the arm of robot 3 / Reset robot 3 / 三号机复位
+g202,Pick up the item from the table,"[13, 14, 15, 16]",Pick up the item from the desk / 在桌上取物
+g202,Move from the table to the workstation,[17],Move from the desk to the workstation / 从桌子到工位

@@ -12,7 +12,8 @@ torque and custom channels under `obs.sensors`. The set of `state` fields is fix
 | --- | --- | --- |
 | `joint_pos` | `dof` | Joint positions in radians |
 | `joint_vel` | `dof` | Joint velocities in radians per second |
-| `eef_pose` | 7 | XYZ in meters, then quaternion x, y, z, w; robot base frame |
+| `eef_pose` | 7 | XYZ in metres and quaternion x, y, z, w in the [model’s coordinate frame](../models/compatibility.md) |
+| `bimanual_eef_pose` | 14 | Two poses in the same format, left then right |
 | `gripper` | 1 by default | Normalized opening per channel: 0 closed, 1 open |
 | `base_pose` | 3 | X and Y in meters, yaw in radians; world or odometry frame |
 

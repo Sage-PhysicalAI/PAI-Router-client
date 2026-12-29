@@ -17,14 +17,13 @@ Authorization: Api-Key YOUR_API_KEY
 | --- | --- |
 | `GET /v1/whoami` | 当前密钥的身份、绑定信息和可见路由 |
 | `GET /v1/models` | `{"models": [...]}`，包含密钥可见的路由 |
-| `GET /v1/models?embodiment=ID` | 根据已声明的机器人形态允许列表筛选可见列表 |
 | `GET /v1/models/MODEL_ID?embodiment=ID` | 模型详情；标准推理路由还会返回其声明的契约 |
 | `GET /v1/embodiments` | `{"embodiments": [...]}`，包含机器人形态卡 |
 | `GET /v1/embodiments/ID` | 一张机器人形态卡 |
 
-查询详情和建立 WebSocket 连接时，都要传入本次集成使用的机器人形态 ID。列表接口按已声明的允许列表筛选路由；详情接口即使无法识别传入的形态，也可能返回 `200` 和默认契约。如果不指定形态，详情接口可能采用模型卡上的第一个形态，而会话会使用基础契约。
+密钥权限决定路由可见性。网关在握手时检查机器人能力和模型的输入输出要求。
 
-形态卡描述的是机器人类型。有形态卡不代表你的密钥能访问兼容的路由，兼容的路由也不一定有形态卡。
+末端位姿模型可在模型卡的 `io.pose_frame` 中说明参考坐标系。请核对驱动如何转换观测和目标。
 
 ## 检查密钥 {#check-your-key}
 
@@ -38,9 +37,9 @@ curl --fail-with-body -H "Authorization: Api-Key ${VLA_MAAS_API_KEY}" "${MAAS_GA
 
 ## 模型字段
 
-模型列表条目包含 `id`、`display_name`、`act`、`embodiments`、`client_sdk`、`revision` 和 `card_rev`。如果响应包含 `live_robots`，该字段表示路由上活跃的标准机器人会话数。这个数不能用来判断剩余容量，也不能确认某个会话已经关闭。部分元数据可能为 `null`，客户端也应接受含有额外字段的响应。
+模型列表条目包含 `id`、`display_name`、`act`、`client_sdk`、`revision` 和 `card_rev`。如果响应包含 `live_robots`，该字段表示路由上活跃的标准机器人会话数。这个数不能用来判断剩余容量，也不能确认某个会话已经关闭。部分元数据可能为 `null`，客户端也应接受含有额外字段的响应。
 
-`act: true` 表示路由提供标准推理接口。`act: false` 的路由也可能出现在列表中，详情可省略 `requires` 和 `provides`；使用本 API 时请选择 `act: true` 的路由。`embodiments: null` 表示没有显式允许列表。发送观测前请确认兼容性。标准路由的详情中，请检查：
+`act: true` 表示路由提供标准推理接口。`act: false` 的路由也可能出现在列表中，详情可省略 `requires` 和 `provides`；使用本 API 时请选择 `act: true` 的路由。发送观测前请确认兼容性。标准路由的详情中，请检查：
 
 ```json
 {

@@ -54,13 +54,11 @@ On a sensor-enabled route, `check` prints the sensor channels configured on the 
 | `scaffold --name NAME` | Generate a plugin package; optional `--out`, `--dof`, `--force` |
 | `ui` | Local browser setup console; optional `--robot`, `--host`, `--port`, `--no-browser` |
 
-`models` hides routes without an `/act` model card by default; pass `--all` to
-list native OpenPI relays too. Use `--embodiment mock` to find a route the
-simulated arm may use before copying `mock.yaml` to a real gateway.
-`init --check-model` warns when the route has no `/act` card, the card does not
-list this robot type, or the model needs a camera role this PC lacks.
+`models` lists authorized `/act` routes by default. Add `--all` to include native OpenPI relays. Use `--model ID` to inspect the contract.
 
-`mock-gateway` defaults to `127.0.0.1:9000`, model label `mock`, joint-position space, horizon 10 and 30 Hz. `--space eef_pose`, `--horizon`, and `--hz` change its synthetic contract. A size such as `front:240x320` means height 240, width 320. The mock provides the WebSocket exchange, not HTTP catalog endpoints.
+`init --check-model` warns if the route lacks `/act`, a required camera role is missing or the mock driver cannot execute the selected action space. After generating the file, use `robotctl check` to verify the full handshake.
+
+`mock-gateway` defaults to `127.0.0.1:9000`, model label `mock`, joint-position space, horizon 10 and 30 Hz. Use `--space eef_pose` or `--space bimanual_eef_pose` for poses. Use `--horizon` and `--hz` to set the chunk length and control rate. A size such as `front:240x320` means height 240, width 320. The mock provides the WebSocket exchange, not HTTP catalog endpoints.
 
 ## Modes and summaries
 

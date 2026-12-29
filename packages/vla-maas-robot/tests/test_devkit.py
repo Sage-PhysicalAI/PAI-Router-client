@@ -169,6 +169,7 @@ def test_robot_runs_end_to_end_against_the_mock_gateway():
             assert set(snap["images"]) == {"front", "wrist"} and set(snap["sensors"]) == {"wrist_ft"}
             server = robot.connect()
             assert server.requires.images == {"front": [32, 32]}
+            robot.cameras["wrist"].read = lambda: pytest.fail("read an unused camera")
             summary = robot.run_episode("wave", max_steps=20)
         assert summary["mode"] == "dry_run" and summary["stopped"] is None
         assert summary["inferences"] >= 1 and summary["ticks"] == 20
@@ -246,8 +247,8 @@ def test_custom_camera_roles_and_sensors_reach_a_gateway_that_asks_for_them():
             summary = robot.run_episode("go", max_steps=10)
         assert summary["stopped"] is None, summary
         hello, obs = gw.received[0], gw.received[1]
-        # Only what the model asks for is offered and sent: no side_2, no imu, no torque.
-        assert hello["images"] == ["front", "belly"]
+        # Advertise all cameras. Only requested images and channels are sent.
+        assert hello["images"] == ["front", "belly", "side_2"]
         assert hello["sensors"] == {"wrist_ft": {"force": [3], "torque": [3]}}
         assert set(obs["images"]) == {"front", "belly"} and obs["images"]["belly"].shape == (24, 24, 3)
         assert set(obs["sensors"]) == {"wrist_ft"} and set(obs["sensors"]["wrist_ft"]) == {"force"}
@@ -259,7 +260,8 @@ def test_custom_camera_roles_and_sensors_reach_a_gateway_that_asks_for_them():
             robot.connect()
             robot.run_episode("go", max_steps=3)
         hello = gw.received[0]
-        assert hello["images"] == ["front"] and "sensors" not in hello  # what a pre-sensor gateway accepts
+        assert hello["images"] == ["front", "belly"] and "sensors" not in hello
+        assert set(gw.received[1]["images"]) == {"front"}
         assert "sensors" not in gw.received[1]
 
 

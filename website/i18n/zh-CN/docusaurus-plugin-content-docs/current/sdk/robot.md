@@ -17,7 +17,7 @@ robot = Robot(
     sensors={"wrist_ft": {"kind": "mock", "channels": {"force": [3]}}},
     gateway="ws://127.0.0.1:9000",
     model="mock",
-    request_timeout_s=5.0,
+    request_timeout_s=None,
     control={"prefetch_threshold": 5},
     safety={"start_mode": "dry_run"},
 )
@@ -25,7 +25,9 @@ robot = Robot(
 
 构造函数只创建组件，不打开硬件，也不连接网关。必须传入 `driver`，`cameras` 和 `sensors` 可以省略，默认为空映射。组件可以直接传入实现相应接口的实例，也可以用含 `kind` 的配置字典指定。组件查找顺序和自定义类的用法见[插件](../guides/plugins.md)。
 
-仅限关键字的选项为 `gateway=None`、`model=None`、`api_key=None`、`request_timeout_s=5.0`、`calibration=None`、`control=None` 和 `safety=None`。标定、控制和安全选项接受对应的配置对象，或[机器人配置文件参考](robot-file.md)中介绍的字典。
+仅限关键字的选项为 `gateway=None`、`model=None`、`api_key=None`、`request_timeout_s=None`、`calibration=None`、`control=None` 和 `safety=None`。标定、控制和安全选项接受对应的配置对象，或[机器人配置文件参考](robot-file.md)中介绍的字典。
+
+保留 `request_timeout_s=None` 时，每次 `connect()` 或 `use_model()` 握手成功后，客户端采用网关下发的 `ready.inference_timeout_s`。字段缺失或无效时使用 5 秒。要为所有模型和握手统一设置超时，请显式指定 `request_timeout_s`。
 
 `Robot(...)` 在构造时查找密钥：先用非空的 `api_key`，再查 `VLA_MAAS_API_KEY`，最后查 `robotctl login` 为该网关保存的密钥。`Robot.from_config` 会将从[机器人配置文件](robot-file.md)中解析出的密钥传给构造函数。只检查本地硬件时，可以不指定网关和模型。调用 `connect()` 则必须指定两者。用 `connect()` 切换网关时，请显式传入该网关的密钥，或先确认环境变量和本地凭据会提供哪个密钥。
 
@@ -98,7 +100,7 @@ with MockGateway(
 
 `mode=None` 使用 `safety.start_mode`，其初始值为 `dry_run`。首次测试时始终显式指定 `mode="dry_run"`。`slow` 和 `live` 可能驱动真实硬件运动，而此 Python API 不会请求操作员确认。
 
-适配器负责转换夹爪单位和基坐标系，并调整所需图像的尺寸。在把动作交给安全过滤器之前，适配器还会检查动作空间、绝对模式、机械臂维度以及动作数值是否有限。安全过滤器按配置施加限制。碰撞风险、标定、驱动行为以及配置是否适合当前任务，仍需单独验证。`dry_run` 跳过常规的 `driver.command` 调用，但遇到错误、数据过期或回合停止时，仍可能调用 `driver.hold`。
+适配器负责转换夹爪单位、应用已配置的单臂末端位姿标定，并调整所需图像的尺寸。在把动作交给安全过滤器之前，适配器还会检查动作空间、绝对模式、机械臂维度以及动作数值是否有限。安全过滤器按配置施加限制。碰撞风险、标定、驱动行为以及配置是否适合当前任务，仍需单独验证。`dry_run` 跳过常规的 `driver.command` 调用，但遇到错误、数据过期或回合停止时，仍可能调用 `driver.hold`。
 
 单个夹爪可以用标量表示。驱动设置 `RobotSpec.gripper_channels` 后，也可以用向量表示多个夹爪。Quanta X1 Pro 驱动就把双臂关节放进同一个向量，并使用两个夹爪通道。这个接口最多处理一个含七个元素的末端位姿，也无法读取移动底盘的状态或向底盘下发命令。需要这些字段时，请使用[底层消息](messages.md)和自己的控制器。
 

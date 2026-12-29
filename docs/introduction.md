@@ -5,9 +5,9 @@ description: "Connect your robot application to the hosted Baigong policy API."
 
 Baigong runs inference for robot policies. Send camera images, measured robot state, and a task instruction. Baigong returns a sequence of action targets. Your local controller decides how to check and execute them.
 
-The Python SDK is available from [PJ-EAI/MaaS-client](https://github.com/PJ-EAI/MaaS-client). It includes the protocol, drivers, cameras, sensors, a control loop, and test tools. The gateway and models run separately in the Baigong service. Installing the SDK gives you neither a local model nor access to a hosted route.
+The Python SDK is available from [Sage-PhysicalAI/PAI-Router-client](https://github.com/Sage-PhysicalAI/PAI-Router-client). It includes the protocol, drivers, cameras, sensors, a control loop, and test tools. The gateway and models run separately in the Baigong service. Installing the SDK gives you neither a local model nor access to a hosted route.
 
-The examples use the SDK from commit `78f9b2ed595d5e64db47bfb80d7e00b5c259beb7`. Both `vla-maas-robot` and `vla-maas-protocol` are at version `0.2.0` and use the MIT license. Use the client download you were given and follow the [installation guide](installation.md).
+Both `vla-maas-robot` and `vla-maas-protocol` are at version `0.3.0` and use the MIT license. Use the client download you were given and follow the [installation guide](installation.md).
 
 ## The request path
 
@@ -19,7 +19,7 @@ The examples use the SDK from commit `78f9b2ed595d5e64db47bfb80d7e00b5c259beb7`.
 
 Inference runs over an open WebSocket connection. Requests and replies use binary MessagePack with NumPy-compatible arrays. The HTTP endpoints list models and robot types (called embodiments); they don’t run inference.
 
-Use [`Robot`](sdk/robot.md) to assemble a driver, cameras, and sensors, manage the connection, and run the local control loop. With [`PolicyClient`](sdk/policy-client.md), the SDK handles the network exchange and your application builds observations and executes the targets. Both use `maas-robot/1`.
+Use [`Robot`](sdk/robot.md) to assemble a driver, cameras, and sensors, manage the connection, and run the local control loop. With [`PolicyClient`](sdk/policy-client.md), the SDK handles the network exchange and your application builds observations and executes the targets. Both use `maas-robot/2`.
 
 ## Choose a starting point
 

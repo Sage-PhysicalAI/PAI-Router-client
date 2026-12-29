@@ -22,8 +22,9 @@ from vla_maas_robot.plugins import available, register_camera, register_driver, 
 from vla_maas_robot.robot import Robot
 from vla_maas_robot.sensors import FunctionSensor, Sensor
 from vla_maas_robot.task import TaskClient, TaskError
+from vla_maas_robot.wetlab import WetLabClient, WetLabError, WetLabRun, WetLabTimeout
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "Camera",
@@ -38,6 +39,10 @@ __all__ = [
     "Sensor",
     "TaskClient",
     "TaskError",
+    "WetLabClient",
+    "WetLabError",
+    "WetLabRun",
+    "WetLabTimeout",
     "available",
     "make_spec",
     "register_camera",

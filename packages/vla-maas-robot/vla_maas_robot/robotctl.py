@@ -4,8 +4,8 @@
 
     robotctl detect                                   # arm and cameras on this PC; moves nothing
     robotctl sdk [--driver arx] [--install]           # vendor SDK status / pip install
-    robotctl login  --gateway wss://gw.baigong.shlab.org.cn [--key-env VLA_MAAS_API_KEY]   # check and store this robot's key
-    robotctl whoami --gateway wss://gw.baigong.shlab.org.cn  # tenant, key, robot binding and models of the key in use
+    robotctl login  --gateway wss://pai-router.shlab.org.cn/gateway [--key-env VLA_MAAS_API_KEY]   # check and store this robot's key
+    robotctl whoami --gateway wss://pai-router.shlab.org.cn/gateway  # tenant, key, robot binding and models of the key in use
     robotctl models --gateway ws://host:9000 [--embodiment arx] [--model pi05_arx]
     robotctl init --out robots/me.yaml --gateway ws://host:9000 --model pi05_arx
     robotctl ui   [--robot robots/me.yaml]            # local setup and run console in the browser
@@ -48,7 +48,7 @@ from typing import Callable
 
 import numpy as np
 from vla_maas_protocol import ProtocolError
-from websockets.exceptions import ConnectionClosed, InvalidStatus
+from websockets.exceptions import ConnectionClosed
 
 from vla_maas_robot.adapter import RobotAdapter
 from vla_maas_robot.cameras import Camera, make_camera
@@ -66,35 +66,9 @@ from vla_maas_robot.sdks import SDKS, sdk_status
 from vla_maas_robot.sensors import Sensor, make_sensor
 from vla_maas_robot.sensors import layout as sensor_layout
 from vla_maas_robot.task import TaskClient, TaskError
+from vla_maas_robot import wetlab_cli
 
 Out = Callable[[str], None]
-
-_GATEWAY_HINTS = {
-    400: "robot_id is missing or invalid in the gateway URL",
-    401: "key invalid, revoked or expired, or robot_id does not match the key's binding",
-    403: "key not allowed for this model or robot_id, or the tenant is suspended",
-    404: "unknown model route, or the route has no /act adapter (model card); run `robotctl models --gateway <url>`",
-    429: "tenant concurrency or monthly request quota exhausted",
-    503: "no live backend behind the route, or keys not loaded yet; retry or contact the platform operator",
-}
-
-
-def _gateway_rejection(exc: InvalidStatus) -> str:
-    """A readable message for an HTTP rejection before the WebSocket handshake."""
-    response = exc.response
-    status = int(response.status_code)
-    body = response.body or b""
-    try:
-        parsed = json.loads(body)
-        detail = parsed.get("error") if isinstance(parsed, dict) else None
-    except (TypeError, ValueError):
-        detail = body.decode("utf-8", "replace").strip() if isinstance(body, (bytes, bytearray)) else str(body)
-    message = f"gateway rejected the connection: HTTP {status}"
-    if detail:
-        message += f" ({detail})"
-    if status in _GATEWAY_HINTS:
-        message += f"\n  {_GATEWAY_HINTS[status]}"
-    return message
 
 
 def _open(cfg: RobotConfig, stack: ExitStack) -> tuple[RobotDriver, dict[str, Camera], dict[str, Sensor]]:
@@ -158,9 +132,6 @@ def check_robot(cfg: RobotConfig, out: Out = print) -> int:
             return 2
         except GatewayRefused as exc:
             out(str(exc))
-            return 2
-        except InvalidStatus as exc:
-            out(_gateway_rejection(exc))
             return 2
         except (OSError, TimeoutError) as exc:
             out(f"cannot reach the gateway at {cfg.gateway.url}: {exc}")
@@ -240,8 +211,8 @@ def run_robot(
         except ProtocolError as exc:
             out(f"gateway rejected this robot for {cfg.gateway.model!r}: {exc}")
             return 2
-        except InvalidStatus as exc:
-            out(_gateway_rejection(exc))
+        except GatewayRefused as exc:
+            out(str(exc))
             return 2
         except (OSError, TimeoutError) as exc:
             out(f"cannot reach the gateway at {cfg.gateway.url}: {exc}")
@@ -340,13 +311,9 @@ def _jsonable(value):
 
 def _task_state(driver: RobotDriver) -> dict:
     state = driver.read_state()
-    return {
-        "joint_pos": _jsonable(state.joint_pos),
-        **({"joint_vel": _jsonable(state.joint_vel)} if state.joint_vel is not None else {}),
-        **({"eef_pose": _jsonable(state.eef_pose)} if state.eef_pose is not None else {}),
-        **({"bimanual_eef_pose": _jsonable(state.bimanual_eef_pose)} if state.bimanual_eef_pose is not None else {}),
-        **({"gripper": _jsonable(state.gripper)} if state.gripper is not None else {}),
-    }
+    # Keep local safety feedback out of task snapshots unless the driver advertises it.
+    return {name: _jsonable(value) for name in driver.spec.state_fields()
+            if (value := getattr(state, name)) is not None}
 
 
 def _task_snapshot(
@@ -809,15 +776,10 @@ def cmd_logout(args: argparse.Namespace) -> int:
 
 
 def _route_line(row: dict) -> str:
-    """One line for ``robotctl models``: robot types, revision and /act support."""
-    if row.get("act") is False:
-        robots = "—"
-        support = "no /act (OpenPI relay only)"
-    else:
-        robots = ", ".join(row.get("embodiments") or ["any"])
-        support = "act"
+    """One line for ``robotctl models``: revision and /act support."""
+    support = "no /act (OpenPI relay only)" if row.get("act") is False else "act"
     sdk = f"  sdk: {row['client_sdk']}" if row.get("client_sdk") else ""
-    return f"{row['id']}: {row.get('display_name', row['id'])}  robot types: {robots}  revision={row.get('revision')}  {support}{sdk}"
+    return f"{row['id']}: {row.get('display_name', row['id'])}  revision={row.get('revision')}  {support}{sdk}"
 
 
 def model_warnings(model: str, info: dict, driver: str) -> list[str]:
@@ -826,13 +788,6 @@ def model_warnings(model: str, info: dict, driver: str) -> list[str]:
     if info.get("act") is False:
         warnings.append(
             f"{model} has no /act adapter (native OpenPI relay only); robotctl check/run need a route with a model card"
-        )
-    embodiments = (info.get("card") or {}).get("embodiments") or {}
-    embodiment = SDKS[driver].embodiment if driver in SDKS else driver
-    if isinstance(embodiments, dict) and embodiments and embodiment not in embodiments:
-        warnings.append(
-            f"{model} declares robot types {', '.join(sorted(embodiments))}, not {embodiment!r}; "
-            "the gateway will refuse this robot at the handshake"
         )
     provides = info.get("provides") or {}
     space = provides.get("space")
@@ -883,9 +838,13 @@ def cmd_init(args: argparse.Namespace) -> int:
     else:
         settings = next((a["settings"] for a in found["arms"] if a["driver"] == driver), {})
     cameras = {c["role"]: {"kind": c["kind"], **c["settings"]} for c in found["cameras"] if c["role"]}
-    if not cameras or args.mock_cameras:
-        cameras = {"front": {"kind": "mock"}, "wrist": {"kind": "mock", "seed": 1}}
-        print("cameras: none found, using two mock cameras")
+    if args.mock_cameras or (not cameras and driver in ("mock", "quanta_x1_pro_mock")):
+        dual = driver in ("quanta_x1_pro", "quanta_x1_pro_mock")
+        roles = ("front", "wrist_left", "wrist_right") if dual else ("front", "wrist")
+        cameras = {role: {"kind": "mock", "seed": i} for i, role in enumerate(roles)}
+        print(f"cameras: using mock cameras {', '.join(roles)}")
+    elif not cameras:
+        print("cameras: none detected, configure any required camera roles in the robot YAML")
     if args.model and args.check_model:
         try:
             info = Catalog(args.gateway, _key(args)).model(args.model, SDKS[driver].embodiment)
@@ -973,10 +932,13 @@ def cmd_mock_gateway(args: argparse.Namespace) -> int:
     for item in args.sensor:
         name, _, channels = item.partition(":")
         sensors[name] = [c for c in channels.split(",") if c] if channels else []
-    gw = MockGateway(images=images, space=args.space, horizon=args.horizon, control_hz=args.hz,
-                     host=args.host, port=args.port, model=args.model, sensors=sensors)
     try:
+        gw = MockGateway(images=images, space=args.space, horizon=args.horizon, control_hz=args.hz,
+                         host=args.host, port=args.port, model=args.model, sensors=sensors)
         gw.start()
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     except OSError as exc:
         print(f"cannot start mock gateway on {args.host}:{args.port}: {exc}; choose another --port", file=sys.stderr)
         return 2
@@ -1055,6 +1017,8 @@ def main(argv: list[str] | None = None) -> int:
     task.add_argument("--plan-only", action="store_true",
                       help="with --execution-profiles, read a snapshot and inspect/cancel the plan; no control")
 
+    wetlab_cli.add_subparser(sub)
+
     p = sub.add_parser("detect", help="find the arm and cameras on this PC")
     p.add_argument("--json", action="store_true")
     p.add_argument("--root", default="/", help=argparse.SUPPRESS)
@@ -1126,6 +1090,7 @@ def main(argv: list[str] | None = None) -> int:
         "plugins": cmd_plugins,
         "scaffold": cmd_scaffold,
         "mock-gateway": cmd_mock_gateway,
+        "wetlab": wetlab_cli.cmd_wetlab,
     }
     if args.cmd in setup:
         return setup[args.cmd](args)

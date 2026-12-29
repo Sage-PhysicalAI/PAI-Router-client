@@ -29,11 +29,11 @@ robotctl sdk
 
 ## 3. 选择模型路由
 
-以下示范配置 Piper。先查该机型在当前 Key 下可用的路由。
+以下以 Piper 为例。先查当前 Key 可用的路由，再核对所选路由的输入和动作要求。
 
 ```bash
 robotctl whoami --gateway "$MAAS_GATEWAY" --json
-robotctl models --gateway "$MAAS_GATEWAY" --embodiment piper
+robotctl models --gateway "$MAAS_GATEWAY"
 ```
 
 有匹配路由时，分别输入列表中的路由 ID 和 Key 绑定的机器人 ID。未绑定时为设备选用独立 ID。若匹配多条路由，向服务方确认任务、checkpoint 和动作契约。
@@ -52,6 +52,10 @@ robotctl models --gateway "$MAAS_GATEWAY" --model "$MAAS_MODEL"
 
 ## 4. 生成 robot YAML
 
+**自定义机型**可从机型卡查看接口匹配的模型，复制选中配置的调用 ID。下载设备模板，把 `gateway.model` 中的 `YOUR_MODEL_ROUTE_ID` 替换为这个 ID。`robotctl init --driver` 只列出内置 SDK。使用自定义驱动时，先安装插件，在模板中设置 `driver.kind` 并补齐设备参数。核对驱动声明的 `RobotSpec.embodiment` 与机型 ID 一致，再按第 5 步验证。
+
+以下命令用于内置 Piper 驱动。
+
 ```bash
 ROBOT_YAML="robots/$MAAS_ROBOT_ID.yaml"
 robotctl init \
@@ -66,7 +70,7 @@ robotctl init \
 robot_id: piper-01
 
 gateway:
-  url: wss://gw.baigong.shlab.org.cn
+  url: wss://pai-router.shlab.org.cn/gateway
   model: pi05_piper
   api_key_env: VLA_MAAS_API_KEY
 
@@ -91,7 +95,7 @@ cameras:
   wrist: {kind: mock, width: 320, height: 240, fps: 30, seed: 1}
 ```
 
-接自己的设备时，模型详情的 `requires.images` 给出角色及目标尺寸。例如模型要求 `wrist` 时，将它绑定到手腕处的相机序列号、设备路径或仿真取图接口。未检测到相机时，`init` 可能写入两路 `kind: mock`。在本机预览中逐路遮挡或改变视野，核对来源、朝向和颜色。同尺寸的相机互换后仍可能通过握手。
+接自己的设备时，模型详情的 `requires.images` 给出角色及目标尺寸。例如模型要求 `wrist` 时，将它绑定到手腕处的相机序列号、设备路径或仿真取图接口。真机未检测到相机时，请手动补齐相机配置。只有模拟驱动会自动使用模拟相机。重名或额外的相机可能被标记为 `extra_1`、`extra_2` 等，请核对实际视角后分配角色。在本机预览中逐路遮挡或改变视野，核对来源、朝向和颜色。同尺寸的相机互换后仍可能通过握手。
 
 ## 5. 自检
 

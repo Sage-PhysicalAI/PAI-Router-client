@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "maas-robot/1",
+  "$id": "maas-robot/2",
   "title": "VLA MaaS standard Robot protocol, handshake and control messages",
   "description": "Frames are MessagePack maps. obs and actions frames carry NumPy arrays (openpi-client ndarray maps) and are specified in robot_protocol.md.",
   "$defs": {
@@ -82,26 +82,26 @@
               "propertyNames": {
                 "$ref": "#/$defs/role"
               },
-              "additionalProperties": {
-                "type": "array",
-                "items": {
-                  "type": "integer"
-                },
-                "minItems": 2,
-                "maxItems": 2
-              }
+              "description": "All roles declare [height, width], or all declare any (native RGB with at most 1166400 pixels per frame).",
+              "anyOf": [
+                {"additionalProperties": {"const": "any"}},
+                {"additionalProperties": {
+                  "type": "array",
+                  "items": {"type": "integer", "minimum": 1},
+                  "minItems": 2,
+                  "maxItems": 2
+                }}
+              ]
             },
+            "dof": {"type": "integer", "minimum": 1},
+            "field_dims": {"$ref": "#/$defs/robot_hello/properties/field_dims"},
+            "sim_only": {"type": "boolean", "default": false},
+            "ik_profile": {"type": "string"},
             "state": {
               "type": "array",
               "items": {
                 "$ref": "#/$defs/field"
               }
-            },
-            "pose_frames": {
-              "type": "object",
-              "required": ["left", "right"],
-              "properties": {"left": {"type": "string", "minLength": 1}, "right": {"type": "string", "minLength": 1}},
-              "additionalProperties": false
             },
             "sensors": {
               "type": "object",
@@ -178,6 +178,8 @@
         "embodiment": {
           "type": "string"
         },
+        "simulation": {"type": "boolean", "default": false},
+        "ik_profile": {"type": "string"},
         "dof": {
           "type": "integer",
           "minimum": 1
@@ -199,12 +201,6 @@
           "items": {
             "$ref": "#/$defs/space"
           }
-        },
-        "pose_frames": {
-          "type": "object",
-          "required": ["left", "right"],
-          "properties": {"left": {"type": "string", "minLength": 1}, "right": {"type": "string", "minLength": 1}},
-          "additionalProperties": false
         },
         "image_encodings": {
           "type": "array",
@@ -271,6 +267,12 @@
         },
         "session_id": {
           "type": "string"
+        },
+        "inference_timeout_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 300,
+          "description": "Reply timeout in seconds for the selected model after this handshake."
         }
       }
     },
@@ -290,6 +292,23 @@
         },
         "message": {
           "type": "string"
+        },
+        "provider_error": {
+          "type": "object",
+          "required": ["reason"],
+          "properties": {
+            "reason": {"type": "string"},
+            "provider": {"type": "string"},
+            "http_status": {"type": "integer"},
+            "provider_code": {"type": "string"},
+            "fields": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "request_id": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[0-9a-f]{32}$",
+          "description": "Gateway identifier for the failed operation."
         },
         "problems": {
           "type": "array",

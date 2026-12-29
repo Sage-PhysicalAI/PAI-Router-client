@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1510" viewBox="0 0 1240 1510" role="img"><title>从冰箱到工位，再回到起点</title><defs>
+<marker id="h435e75" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#435e75"/></marker>
+<marker id="h3156ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#3156ad"/></marker>
+<marker id="h00776c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#00776c"/></marker>
+<marker id="h132e43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#132e43"/></marker>
+<marker id="h91500f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#91500f"/></marker>
+</defs>
+<rect x="0" y="0" width="1240" height="1510" rx="0" fill="#f8fbfd" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1240" height="155" rx="0" fill="#132e43" stroke="none" stroke-width="1.5"/>
+<text x="42" y="39" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#9ce2d3" font-size="18" font-weight="700" text-anchor="start">WETLAB    /    G2     +     MAAS                                         RUNBOOK    •    01</text>
+<text x="42" y="92" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="39" font-weight="700" text-anchor="start">从冰箱到工位，再回到起点</text>
+<text x="42" y="132" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#d2e1ed" font-size="20" font-weight="400" text-anchor="start">无信号流程  /  21 个物理动作块  /  蓝绿色 G203  ·  蓝色 G202  /  箭头表示执行依赖</text>
+<text x="42" y="199" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="24" font-weight="700" text-anchor="start">01     G203     冰箱取物与桌面交接</text>
+<text x="1194" y="199" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#435e75" font-size="19" font-weight="500" text-anchor="end">按顺序执行 5 条 instruction</text>
+<rect x="42" y="219" width="1156" height="61" rx="11" fill="#ffffff" stroke="#c7e4dd" stroke-width="1.5"/>
+<rect x="52" y="229" width="60" height="41" rx="8" fill="#00776c" stroke="none" stroke-width="1.5"/>
+<text x="82" y="257" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">01</text>
+<text x="132" y="257" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="21" font-weight="700" text-anchor="start">Open the fridge door</text>
+<text x="535" y="257" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#3</text>
+<text x="583" y="257" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">左夹爪闭合</text>
+<text x="777" y="257" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#4</text>
+<text x="825" y="257" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">拉开冰箱门</text>
+<path d="M82 272 V305" fill="none" stroke="#00776c" stroke-width="2" stroke-linejoin="round" marker-end="url(#h00776c)" />
+<rect x="42" y="297" width="1156" height="61" rx="11" fill="#ffffff" stroke="#c7e4dd" stroke-width="1.5"/>
+<rect x="52" y="307" width="60" height="41" rx="8" fill="#00776c" stroke="none" stroke-width="1.5"/>
+<text x="82" y="335" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">02</text>
+<text x="132" y="335" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="21" font-weight="700" text-anchor="start">Pick up the item from the fridge</text>
+<text x="535" y="335" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#5</text>
+<text x="583" y="335" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">左夹爪张开 45%</text>
+<text x="777" y="335" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#6</text>
+<text x="825" y="335" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">左臂伸入冰箱</text>
+<text x="1005" y="335" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#7</text>
+<text x="1053" y="335" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">左夹爪闭合</text>
+<path d="M82 350 V383" fill="none" stroke="#00776c" stroke-width="2" stroke-linejoin="round" marker-end="url(#h00776c)" />
+<rect x="42" y="375" width="1156" height="61" rx="11" fill="#ffffff" stroke="#c7e4dd" stroke-width="1.5"/>
+<rect x="52" y="385" width="60" height="41" rx="8" fill="#00776c" stroke="none" stroke-width="1.5"/>
+<text x="82" y="413" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">03</text>
+<text x="132" y="413" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="21" font-weight="700" text-anchor="start">Close the fridge door</text>
+<text x="535" y="413" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#8</text>
+<text x="583" y="413" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">撤臂、关门、腰部复位</text>
+<path d="M82 428 V461" fill="none" stroke="#00776c" stroke-width="2" stroke-linejoin="round" marker-end="url(#h00776c)" />
+<rect x="42" y="453" width="1156" height="61" rx="11" fill="#ffffff" stroke="#c7e4dd" stroke-width="1.5"/>
+<rect x="52" y="463" width="60" height="41" rx="8" fill="#00776c" stroke="none" stroke-width="1.5"/>
+<text x="82" y="491" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">04</text>
+<text x="132" y="491" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="21" font-weight="700" text-anchor="start">Move from the fridge to the table</text>
+<text x="535" y="491" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#9</text>
+<text x="583" y="491" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">冰箱 → 桌边</text>
+<path d="M82 506 V539" fill="none" stroke="#00776c" stroke-width="2" stroke-linejoin="round" marker-end="url(#h00776c)" />
+<rect x="42" y="531" width="1156" height="61" rx="11" fill="#ffffff" stroke="#c7e4dd" stroke-width="1.5"/>
+<rect x="52" y="541" width="60" height="41" rx="8" fill="#00776c" stroke="none" stroke-width="1.5"/>
+<text x="82" y="569" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="21" font-weight="700" text-anchor="middle">05</text>
+<text x="132" y="569" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="21" font-weight="700" text-anchor="start">Place the item on the table</text>
+<text x="535" y="569" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#10</text>
+<text x="583" y="569" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">桌面放置</text>
+<text x="777" y="569" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#11</text>
+<text x="825" y="569" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">左夹爪全开</text>
+<text x="1005" y="569" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#12</text>
+<text x="1053" y="569" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">向前推送</text>
+<path d="M620 592 V613 H323 V638" fill="none" stroke="#00776c" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h00776c)" />
+<path d="M620 613 H917 V638" fill="none" stroke="#3156ad" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h3156ad)" />
+<rect x="382" y="600" width="476" height="31" rx="4" fill="#f8fbfd" stroke="none" stroke-width="1.5"/>
+<text x="620" y="623" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="20" font-weight="700" text-anchor="middle">#12 完成且现场确认后，两台机器可并行</text>
+<rect x="42" y="642" width="564" height="50" rx="10" fill="#00776c" stroke="none" stroke-width="1.5"/>
+<text x="64" y="675" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="22" font-weight="700" text-anchor="start">G203     /     返回冰箱</text>
+<rect x="634" y="642" width="564" height="50" rx="10" fill="#3156ad" stroke="none" stroke-width="1.5"/>
+<text x="656" y="675" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="22" font-weight="700" text-anchor="start">G202     /     桌面取物并移至工位</text>
+<rect x="42" y="703" width="564" height="222" rx="12" fill="#e6f6f1" stroke="none" stroke-width="1.5"/>
+<text x="62" y="735" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="18" font-weight="700" text-anchor="start">仅普通模式允许合并，整轮模式请用下方拆分指令</text>
+<text x="62" y="767" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="22" font-weight="700" text-anchor="start">Return from the table to the fridge</text>
+<text x="62" y="794" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="22" font-weight="700" text-anchor="start">and reset the arm</text>
+<text x="62" y="833" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#19</text>
+<text x="110" y="833" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">桌边 → 冰箱</text>
+<text x="329" y="833" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="19" font-weight="700" text-anchor="start">#20</text>
+<text x="377" y="833" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">机械臂复位</text>
+<rect x="42" y="939" width="564" height="136" rx="11" fill="#ffffff" stroke="#d0dee8" stroke-width="1.5"/>
+<text x="62" y="969" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="18" font-weight="700" text-anchor="start">整轮模式  ·  2 次请求  ·  同机按以下顺序</text>
+<text x="62" y="1009" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="18" font-weight="700" text-anchor="start">#19</text>
+<text x="154" y="1009" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="20" font-weight="500" text-anchor="start">Return from the table to the fridge</text>
+<text x="62" y="1047" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="18" font-weight="700" text-anchor="start">#20</text>
+<text x="154" y="1047" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="20" font-weight="500" text-anchor="start">Reset robot 3&#x27;s arm</text>
+<rect x="634" y="703" width="564" height="222" rx="12" fill="#ebf1ff" stroke="none" stroke-width="1.5"/>
+<text x="654" y="735" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="700" text-anchor="start">仅普通模式允许合并，整轮模式请用下方拆分指令</text>
+<text x="654" y="767" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="22" font-weight="700" text-anchor="start">Pick up the item from the table</text>
+<text x="654" y="794" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="22" font-weight="700" text-anchor="start">and move to the workstation</text>
+<text x="654" y="833" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="19" font-weight="700" text-anchor="start">#13</text>
+<text x="702" y="833" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">左夹爪全开</text>
+<text x="921" y="833" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="19" font-weight="700" text-anchor="start">#14</text>
+<text x="969" y="833" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">桌面取物定位</text>
+<text x="654" y="866" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="19" font-weight="700" text-anchor="start">#15</text>
+<text x="702" y="866" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">左夹爪闭合</text>
+<text x="921" y="866" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="19" font-weight="700" text-anchor="start">#16</text>
+<text x="969" y="866" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">取物后撤臂</text>
+<text x="654" y="899" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="19" font-weight="700" text-anchor="start">#17</text>
+<text x="702" y="899" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">桌边 → 工位</text>
+<rect x="634" y="939" width="564" height="136" rx="11" fill="#ffffff" stroke="#d0dee8" stroke-width="1.5"/>
+<text x="654" y="969" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="700" text-anchor="start">整轮模式  ·  2 次请求  ·  同机按以下顺序</text>
+<text x="654" y="1009" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="700" text-anchor="start">#13–16</text>
+<text x="746" y="1009" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="20" font-weight="500" text-anchor="start">Pick up the item from the table</text>
+<text x="654" y="1047" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="700" text-anchor="start">#17</text>
+<text x="746" y="1047" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="20" font-weight="500" text-anchor="start">Move from the table to the workstation</text>
+<path d="M322 1076 V1345 H605" fill="none" stroke="#00776c" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h00776c)" />
+<path d="M916 1076 V1100" fill="none" stroke="#3156ad" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h3156ad)" />
+<rect x="42" y="1113" width="560" height="173" rx="11" fill="#eef3f6" stroke="none" stroke-width="1.5"/>
+<text x="64" y="1149" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#00776c" font-size="21" font-weight="700" text-anchor="start">G203 在 #20 完成后等待汇合</text>
+<text x="64" y="1187" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">G202 只需本机 #17 成功即可接续 #21。</text>
+<text x="64" y="1220" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="19" font-weight="400" text-anchor="start">独立调用时由客户端检查两支的最终状态。</text>
+<text x="64" y="1253" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#91500f" font-size="19" font-weight="700" text-anchor="start">一台失败时，另一台可能仍在运动。</text>
+<rect x="634" y="1104" width="564" height="118" rx="12" fill="#ebf1ff" stroke="none" stroke-width="1.5"/>
+<text x="652" y="1138" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="21" font-weight="700" text-anchor="start">Place the item at the workstation</text>
+<text x="652" y="1174" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="700" text-anchor="start">#21</text>
+<text x="700" y="1174" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="400" text-anchor="start">工位放置</text>
+<text x="908" y="1174" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="700" text-anchor="start">#22</text>
+<text x="956" y="1174" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="400" text-anchor="start">左夹爪全开</text>
+<text x="652" y="1205" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="700" text-anchor="start">#23</text>
+<text x="700" y="1205" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="400" text-anchor="start">撤臂复位</text>
+<path d="M916 1222 V1240" fill="none" stroke="#3156ad" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h3156ad)" />
+<rect x="634" y="1244" width="564" height="77" rx="12" fill="#ebf1ff" stroke="none" stroke-width="1.5"/>
+<text x="652" y="1276" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="21" font-weight="700" text-anchor="start">Return from the workstation to the table</text>
+<text x="652" y="1307" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#3156ad" font-size="18" font-weight="700" text-anchor="start">#25</text>
+<text x="700" y="1307" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="400" text-anchor="start">工位 → 桌边</text>
+<path d="M916 1321 V1345 H635" fill="none" stroke="#3156ad" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#h3156ad)" />
+<rect x="460" y="1326" width="320" height="44" rx="9" fill="#132e43" stroke="none" stroke-width="1.5"/>
+<text x="620" y="1355" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#ffffff" font-size="20" font-weight="700" text-anchor="middle">#20 和 #25 均成功  ·  结束</text>
+<rect x="42" y="1385" width="1156" height="102" rx="12" fill="#fff3db" stroke="none" stroke-width="1.5"/>
+<text x="60" y="1414" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#91500f" font-size="19" font-weight="700" text-anchor="start">带信号的 full_flow 另有 5 个控制节点</text>
+<text x="60" y="1446" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="400" text-anchor="start">#1 开始   →   #2 等待 DemoStart   |   #17 后  #18 等待 FeedingReady   |   #23 后  #24 发送 FeedingDone   |   #26 结束</text>
+<text x="60" y="1474" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#132e43" font-size="18" font-weight="400" text-anchor="start">整轮 11 次请求共用同一个 workflow_session_id。两支完成、21 块上传且数据集发布后，状态为 ready。</text>
+</svg>

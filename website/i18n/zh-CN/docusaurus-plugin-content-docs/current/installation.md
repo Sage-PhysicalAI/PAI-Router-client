@@ -3,7 +3,9 @@ title: "安装 Python SDK"
 description: "安装固定版本的 MaaS-client 软件包并验证 Python 环境。"
 ---
 
-使用你拿到的 MaaS-client 源码包或仓库副本。[Baigong 101](tutorials/maas-101.md) 在提交 `78f9b2ed595d5e64db47bfb80d7e00b5c259beb7` 的 SDK 上验证过，两个 Python 包的版本均为 `0.2.0`。如果压缩包包含较新的文档，仓库提交号可能不同，SDK 仍可能是同一份。还没拿到副本的话，可用已有的仓库权限访问 [PJ-EAI/MaaS-client](https://github.com/PJ-EAI/MaaS-client)。
+接入 `maas-robot/2` 时，请从同一份 MaaS-client 源码包或工作副本安装两个 `0.3.0` 包。
+
+[Baigong 101](tutorials/maas-101.md) 使用旧版 SDK `0.2.0` 验证，接入当前网关请使用 `0.3.0`。
 
 如果手上有源码包，解压后在包含 `packages/` 的目录打开终端，直接从本地安装。只有通过 Git 安装或检出代码时才需要 Git。
 
@@ -27,15 +29,14 @@ python -m pip install ./packages/vla-maas-protocol "./packages/vla-maas-robot[jp
 
 `[jpeg]` 选项安装 Pillow，用于 JPEG 编码和图像缩放。pip 获取依赖时可能需要联网。
 
-如果要从 Git 复现 Baigong 101，用有读取权限的 GitHub 账号克隆仓库，切到教程验证过的提交，再运行上面的安装命令：
+如果使用 Git，请先克隆客户端仓库，再执行上面的安装命令。
 
 ```bash
-git clone https://github.com/PJ-EAI/MaaS-client.git
-cd MaaS-client
-git checkout --detach 78f9b2ed595d5e64db47bfb80d7e00b5c259beb7
+git clone https://github.com/Sage-PhysicalAI/PAI-Router-client.git
+cd PAI-Router-client
 ```
 
-如果使用 RoboAPI，请从 `6ec365f44c93684ffedace1fe316e42be1bdfcea` 或包含[回零修复](https://github.com/PJ-EAI/MaaS-client/pull/8)的后续提交安装，两个包都用同一提交。虽然两份源码报告的版本都是 `0.2.0`，Baigong 101 验证过的提交还没有 RoboAPI 驱动。[硬件所需的 RoboAPI 适配器](sdk/robot-file.md#roboapi)要另外安装。
+使用 RoboAPI 时，请安装包含回零修复的 `0.3.0`。Baigong 101 验证过的历史提交还没有 RoboAPI 驱动。[硬件所需的 RoboAPI 适配器](sdk/robot-file.md#roboapi)要另外安装。
 
 如果切换目录前已经激活虚拟环境，继续使用即可。安装只需要客户端仓库。
 
@@ -47,7 +48,7 @@ python -m pip show vla-maas-protocol vla-maas-robot
 robotctl plugins
 ```
 
-这些命令验证能否导入 SDK，并列出本地可用的组件，不会连接机器人或登录 Baigong。两个包都应显示 `0.2.0`。报告问题时也请附上提交号，方便定位你使用的源码。
+这些命令验证能否导入 SDK，并列出本地可用的组件，不会连接机器人或登录 Baigong。使用当前 SDK 时，两个包都应显示 `0.3.0`。报告问题时也请附上提交号，方便定位你使用的源码。
 
 ## 硬件依赖可选
 

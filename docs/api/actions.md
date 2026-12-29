@@ -30,11 +30,12 @@ The example shows joint targets. Check the route's `provides` contract for the f
 | Field | Shape | Meaning |
 | --- | --- | --- |
 | `joint_pos` | `[H, dof]` | Absolute joint positions, radians |
-| `eef_pose` | `[H, 7]` | Absolute base-frame XYZ in meters plus quaternion x, y, z, w |
+| `eef_pose` | `[H, 7]` | Absolute XYZ in metres and quaternion x, y, z, w in the [model’s coordinate frame](../models/compatibility.md) |
+| `bimanual_eef_pose` | `[H, 14]` | Two absolute poses per row, left then right |
 | `gripper` | `[H, channels]` | Normalized opening, 0 closed to 1 open |
 | `base_pose` | `[H, 3]` | Absolute world/odometry X, Y in meters and yaw in radians |
 
-`H` is the actual number of returned rows. The wire arrays contain 32-bit floats. Use the returned arrays to determine how many rows to validate and schedule. The advertised horizon is metadata. Gripper channels default to one and can be declared with `field_dims`. `space` is the arm action space, `joint_pos` or `eef_pose`; the contract can also include extra fields. A robot receiving mobile-base actions must advertise that capability through `action_fields`.
+`H` is the actual number of returned rows. The wire arrays contain 32-bit floats. Use the returned arrays to determine how many rows to validate and schedule. The advertised horizon is metadata. Gripper channels default to one and can be declared with `field_dims`. `space` is the arm action space, `joint_pos`, `eef_pose` or `bimanual_eef_pose`. The contract can also include extra fields. A robot receiving mobile-base actions must advertise that capability through `action_fields`.
 
 Rows with the same index across target fields refer to the same time. Row `i` is due `i / control_hz` seconds after `t_obs`. `mode` is always `absolute`, so do not accumulate model deltas again. Before executing the targets, check their shapes, make sure the values are finite and within local physical limits, and confirm the targets are still fresh.
 

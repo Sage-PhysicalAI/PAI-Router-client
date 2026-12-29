@@ -52,6 +52,9 @@ def test_retime_preserves_endpoints_and_uses_one_fraction_for_every_channel():
 
 
 def test_retime_rejects_malformed_or_unbounded_paths():
+    with pytest.raises(ValueError, match="base_pose"):
+        retime_bimanual_chunk([Command("bimanual_eef_pose", POSE, base_pose=np.zeros(3))], POSE, None,
+                              position_step_m=.001, rotation_step_rad=.01, gripper_step=.01)
     with pytest.raises(ValueError, match="step limits"):
         retime_bimanual_chunk([], POSE, None, position_step_m=0, rotation_step_rad=.01, gripper_step=.01)
     with pytest.raises(ValueError, match="only accepts"):
@@ -85,8 +88,7 @@ class PoseRobot(RobotDriver):
     def __init__(self, *, follows=True, stop=None):
         self.spec = RobotSpec("test", 12, np.array([[-3., 3.]] * 12), np.ones(12),
                               modes=("bimanual_eef_pose",), has_eef_pose=False,
-                              has_bimanual_eef_pose=True, gripper_channels=2,
-                              pose_frames={"left": "left_arm_neutral", "right": "right_arm_neutral"})
+                              has_bimanual_eef_pose=True, gripper_channels=2)
         self.pose, self.grip = POSE.copy(), np.array([.5, .5])
         self.follows, self.stop = follows, stop
         self.commands, self.holds = [], 0

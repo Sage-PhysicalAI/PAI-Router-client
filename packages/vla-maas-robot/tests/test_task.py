@@ -129,6 +129,7 @@ def test_url_accepts_ws_and_bare_host():
     assert TaskClient("ws://maas:8810").url == "http://maas:8810"
     assert TaskClient("wss://maas.example.com").url == "https://maas.example.com"
     assert TaskClient("maas:8810/").url == "http://maas:8810"
+    assert TaskClient("wss://maas.example.com/team/tasks/").url == "https://maas.example.com/team/tasks"
     with pytest.raises(ValueError):
         TaskClient("ftp://maas")
 

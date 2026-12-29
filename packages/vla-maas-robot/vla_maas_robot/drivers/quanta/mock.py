@@ -14,7 +14,7 @@ unchanged. Only the two vendor processes are replaced, in-process:
   driver talks gRPC to the vendor SDK; :class:`MockSession` holds client
   ownership forever (no heartbeat to lose, no exit keeper).
 
-So a gateway sees the same hello, observations and command flow as with the
+So a gateway sees simulation=true and the same observations and command flow as with the
 robot, and the robot file is the ``quanta_x1_pro`` one with ``kind`` switched
 (the hardware keys are accepted and ignored). No robot, no docker, no
 ``[quanta]`` extras; ``motion_enabled`` still gates commands and
@@ -251,6 +251,7 @@ class QuantaX1ProMockDriver(QuantaX1ProDriver):
             max_feedback_age_s=max_feedback_age_s,
             state_dir=state_dir,
         )
+        self.spec.simulation = True
         start = DEFAULT_START if start_joints is None else np.asarray(start_joints, dtype=np.float64)
         if start.shape != (12,) or not np.isfinite(start).all():
             raise ValueError(f"start_joints must be 12 finite values (left 6, right 6), got {start.tolist()}")

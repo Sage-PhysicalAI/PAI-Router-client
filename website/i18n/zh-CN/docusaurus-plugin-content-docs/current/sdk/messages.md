@@ -24,7 +24,7 @@ hello = RobotHello(
 )
 ```
 
-按实际接入的机器人和分配给你的契约填写参数。必需参数为 `robot_id`、`embodiment`、`dof`、`images`、`state` 和 `action_spaces`。默认值为 `image_encodings=["raw"]`、`field_dims={}`、`action_fields=["gripper"]`、`sensors={}` 和 `protocol="maas-robot/1"`。
+按实际接入的机器人和分配给你的契约填写参数。必需参数为 `robot_id`、`embodiment`、`dof`、`images`、`state` 和 `action_spaces`。默认值为 `image_encodings=["raw"]`、`field_dims={}`、`action_fields=["gripper"]`、`sensors={}` 和 `protocol="maas-robot/2"`。
 
 `hello.to_wire()` 返回带有 `type: "robot_hello"` 的字典，`sensors` 为空时会省略该字段。用 `RobotHello.from_wire(msg)` 解析握手消息，用 `hello.problems()` 检查声明。`hello.dim(field)` 返回标准字段的宽度。`hello.sensor_shape(name, channel)` 返回表示通道形状的元组；如果没有声明该通道，则返回 `None`。
 

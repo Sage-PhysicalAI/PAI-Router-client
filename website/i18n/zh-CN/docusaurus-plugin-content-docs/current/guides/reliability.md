@@ -13,7 +13,7 @@ description: "测量请求耗时、限制等待时间，并主动从连接故障
 
 ## 限制每次等待
 
-打开 WebSocket 的默认超时为 `open_timeout_s=10.0`；接收每条消息（包括每条握手响应）的默认超时为 `request_timeout_s=5.0`。相机采集、消息发送和本地驱动工作不受这两个超时限制；它们也不限制整个操作的总时长。可以覆盖这些值：
+打开 WebSocket 的默认超时为 `open_timeout_s=10.0`。客户端默认等待每条握手响应 5 秒。握手成功后，客户端使用当前模型的 `ready.inference_timeout_s`。字段缺失或无效时回退到 5 秒。显式设置的 `request_timeout_s` 在所有模型和握手过程中均优先。相机采集、发送和本地驱动执行另计。下面的示例将所有路由的响应超时设为 5 秒。
 
 ```python
 from vla_maas_robot.client import PolicyClient

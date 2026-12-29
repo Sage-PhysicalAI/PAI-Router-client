@@ -23,17 +23,17 @@ These are configuration examples. First check the exact ID, the matching SDK ver
 | Piper · `piper` | `make install EXTRAS=piper,realsense,uvc,jpeg`; prepare the CAN interface. |
 | ARX X5 · `arx` | In a new environment, run `make install PY_VERSION=3.11 EXTRAS=realsense,jpeg`, then follow the [real-arm guide](../guides/real-arm.md) to set up `realarm`, ROS and dual CAN. The bimanual Lift-2 robot type is `arx_lift2`; follow the SDK notes for its route. |
 | Simulated arm · `mock` | `make install EXTRAS=jpeg`; see [Hardware-free testing](../guides/testing.md) for a local run. |
-| FR3 · `fr3` | Check the model card's `sdk.driver` (roboapi), minimum SDK version, system dependencies and template path. If the delivered repository is older than the model card requires, ask the service operator for a working version. |
+| FR3 · `fr3` | Check the robot type card's `sdk.driver` (roboapi), minimum SDK version, system dependencies and template path. If the delivered repository is older than the robot type card requires, ask the service operator for a working version. |
 
 When adding Python dependencies, use the interpreter that runs `robotctl`. For example, in an activated uv environment, run `uv pip install --python "$VIRTUAL_ENV/bin/python"` with the packages the robot type requires.
 
 ## 3. Select a model route
 
-This example configures a Piper. First list the routes available to the current key for that robot type.
+This example uses a Piper. List the routes available to your key, then check the inputs and actions of the selected route.
 
 ```bash
 robotctl whoami --gateway "$MAAS_GATEWAY" --json
-robotctl models --gateway "$MAAS_GATEWAY" --embodiment piper
+robotctl models --gateway "$MAAS_GATEWAY"
 ```
 
 If a route matches, enter the route ID from the list and the robot ID bound to the key. If the key is not bound, choose a separate ID for the device. If several routes match, ask the service operator about the task, checkpoint and action contract.
@@ -52,6 +52,10 @@ robotctl models --gateway "$MAAS_GATEWAY" --model "$MAAS_MODEL"
 
 ## 4. Generate the robot YAML
 
+**For a custom robot type**, open the models with matching interfaces on its card and copy the selected configuration’s call ID. Download the device template and replace `YOUR_MODEL_ROUTE_ID` in `gateway.model` with that ID. `robotctl init --driver` offers only built-in SDKs. For a custom driver, install its plugin, set `driver.kind` in the template and complete the device settings. Confirm that `RobotSpec.embodiment` matches the robot type ID, then continue with step 5.
+
+Use the following command for the built-in Piper driver.
+
 ```bash
 ROBOT_YAML="robots/$MAAS_ROBOT_ID.yaml"
 robotctl init \
@@ -66,7 +70,7 @@ The following excerpt shows the shape of the file. Use the actual address, route
 robot_id: piper-01
 
 gateway:
-  url: wss://gw.baigong.shlab.org.cn
+  url: wss://pai-router.shlab.org.cn/gateway
   model: pi05_piper
   api_key_env: VLA_MAAS_API_KEY
 
@@ -91,7 +95,7 @@ cameras:
   wrist: {kind: mock, width: 320, height: 240, fps: 30, seed: 1}
 ```
 
-For your own devices, the model details' `requires.images` gives the roles and target sizes. If the model requires `wrist`, bind it to the camera serial, device path or simulated capture interface at the wrist. If no camera is detected, `init` may write two `kind: mock` entries. In the local preview, cover or change each camera's view one at a time to check the source, orientation and colors. Two cameras of the same size can still pass the handshake when swapped.
+For your own devices, the model details' `requires.images` gives the roles and target sizes. If the model requires `wrist`, bind it to the camera serial, device path or simulated capture interface at the wrist. If `init` detects no camera on a real arm, fill in the roles manually. Automatic mock cameras are limited to simulated drivers. Repeated device labels and additional cameras may appear as `extra_1`, `extra_2` and so on. Verify their views before assigning roles. In the local preview, cover or change each camera's view one at a time to check the source, orientation and colors. Two cameras of the same size can still pass the handshake when swapped.
 
 ## 5. Check the setup
 

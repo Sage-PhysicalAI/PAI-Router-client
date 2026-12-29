@@ -3,12 +3,12 @@
 The user-side half of Baigong, the embodied
 Model-as-a-Service: everything you install on the PC that drives your robot to
 get action chunks from models served in the cloud. A robot connects to a Baigong
-gateway with one API key, speaks one model-agnostic protocol (`maas-robot/1`)
+gateway with one API key, speaks one model-agnostic protocol (`maas-robot/2`)
 and runs whichever model the operator routes it to.
 
 ```
  your robot PC (this repo)              Baigong cloud
-┌───────────────────────┐ maas-robot/1 ┌──────────────────────┐
+┌───────────────────────┐ maas-robot/2 ┌──────────────────────┐
 │ vla-maas-robot        │ ───────────▶ │ gateway: auth,       │──▶ model backends
 │ driver, cameras,      │  wss + key   │ routing, adapters,   │   (π0.5, π0, ...)
 │ safety, control loop  │ ◀─────────── │ dashboard            │
@@ -21,7 +21,7 @@ The client never depends on vllm, torch or the gateway; CI checks this.
 
 | Path | What it is |
 | --- | --- |
-| [`packages/vla-maas-protocol`](packages/vla-maas-protocol) | The standard Robot protocol `maas-robot/1`: [spec](packages/vla-maas-protocol/spec/robot_protocol.md), JSON schema, Python codec (numpy + msgpack only) |
+| [`packages/vla-maas-protocol`](packages/vla-maas-protocol) | The standard Robot protocol `maas-robot/2`: [spec](packages/vla-maas-protocol/spec/robot_protocol.md), JSON schema, Python codec (numpy + msgpack only) |
 | [`packages/vla-maas-robot`](packages/vla-maas-robot) | Generic robot client: driver / camera / sensor interfaces, safety filter, control loop, `Robot` Python API, conformance checks and `robotctl`. Built-in drivers include `mock`, `piper`, `arx`, `quanta_x1_pro`, `quanta_x1_pro_mock`, and `roboapi`. The `roboapi` driver accepts end-effector pose targets for [RoboAPI adapter arms](https://developers.pokebot.com/docs/roboapi/latest/hardware-adapters) such as UR5e, UR7e, FR3, and Panda. |
 | [`docs/`](docs/introduction.md) | The documentation (Markdown, built into a [Docusaurus](https://docusaurus.io/) site from `website/`): getting started, the control loop, building your own robot, references. `make docs-serve` |
 | [`Makefile`](Makefile) | Common commands: install, test, demo, robot checks and runs, docs. `make help` |
@@ -30,11 +30,11 @@ The client never depends on vllm, torch or the gateway; CI checks this.
 ## Install
 
 The client and protocol are distributed from this repository. Both are version
-0.2.0, MIT licensed, and require Python 3.10 or newer; the ARX X5 vendor binding
-requires Python 3.11. The [installation guide](docs/installation.md) is verified
-with implementation commit `78f9b2ed595d5e64db47bfb80d7e00b5c259beb7`.
-Install directly from a supplied archive or a client checkout; no service
-repository is required.
+0.3.0, MIT licensed, and require Python 3.10 or newer. The ARX X5 vendor binding
+requires Python 3.11. Follow the [installation guide](docs/installation.md)
+to install both packages from the same archive or checkout. For end-effector
+state or actions, check the [model's pose conventions](docs/models/compatibility.md)
+and handle any conversions on the device. Both packages use `maas-robot/2`.
 
 No torch, vllm or gateway installation is needed. Choose hardware extras only
 for the devices you use. The [Baigong 101 tutorial](docs/tutorials/maas-101.md)
@@ -60,13 +60,13 @@ observation on an authorized demo route and does not load a robot driver.
 
 ```bash
 # Use your assigned gateway URL, then use a route and robot ID from its responses.
-robotctl login --gateway https://gw.baigong.shlab.org.cn
-robotctl whoami --gateway https://gw.baigong.shlab.org.cn
+robotctl login --gateway https://pai-router.shlab.org.cn/gateway
+robotctl whoami --gateway https://pai-router.shlab.org.cn/gateway
 
 robotctl detect                                    # arm and cameras; never moves the arm
 robotctl sdk --driver piper --install              # vendor SDK status and install
-robotctl models --gateway https://gw.baigong.shlab.org.cn --embodiment piper    # models this key may use
-robotctl init --gateway https://gw.baigong.shlab.org.cn --model pi05_piper \
+robotctl models --gateway https://pai-router.shlab.org.cn/gateway    # models this key may use
+robotctl init --gateway https://pai-router.shlab.org.cn/gateway --model pi05_piper \
     --robot-id piper-01 --out piper-01.yaml --check-model
 robotctl check --robot piper-01.yaml               # hardware, cameras, handshake; no motion
 robotctl run   --robot piper-01.yaml --instruction "pick up the red cube" --mode dry_run
@@ -77,9 +77,11 @@ local console on 127.0.0.1 that walks through gateway, arm and cameras, SDK,
 model contract, YAML, self-check and a `dry_run` or `slow` run.
 
 Try it without hardware: [`packages/vla-maas-robot/robots/mock.yaml`](packages/vla-maas-robot/robots/mock.yaml) is a CPU-only simulated arm with
-mock cameras; point its `gateway.url` at a gateway route whose model card
-lists the `mock` robot type (`robotctl models --gateway <url> --embodiment mock`).
-Production routes for real arms reject the mock robot at the handshake.
+mock cameras. Choose a route with compatible cameras, dimensions, state and
+actions. For a simulated dual arm use `kind: mock`, `embodiment: lab_dual`,
+`dof: 12` and `gripper_channels: 2` in the driver settings. See
+[compatibility checks](docs/models/compatibility.md) and
+[camera resolution](docs/guides/cameras.md).
 
 Select `--mode dry_run` explicitly for initial checks. Without that override,
 a run uses the robot file's configured start mode. This suppresses normal

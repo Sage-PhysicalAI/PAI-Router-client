@@ -3,7 +3,7 @@ title: "PolicyClient"
 description: "Reference for the blocking Python connection, request, lifecycle, and timing interface."
 ---
 
-`PolicyClient` is the current blocking Python client for `maas-robot/1`. It handles the WebSocket URL, authentication header, MessagePack encoding, and handshake. Your application builds observations and interprets responses.
+`PolicyClient` is the current blocking Python client for `maas-robot/2`. It handles the WebSocket URL, authentication header, MessagePack encoding, and handshake. Your application builds observations and interprets responses.
 
 Use this interface from the standalone [MaaS-client installation](../installation.md)
 if your application runs its own controller or needs a custom protocol integration.
@@ -21,11 +21,13 @@ class PolicyClient:
         api_key: str | None,
         embodiment: str | None = None,
         open_timeout_s: float = 10.0,
-        request_timeout_s: float = 5.0,
+        request_timeout_s: float | None = None,
     ) -> None: ...
 ```
 
 Import the client with `from vla_maas_robot.client import PolicyClient`. `gateway` accepts HTTPS, HTTP, WSS, or WS and converts HTTP schemes to their WebSocket equivalents. Use the secure service origin you were given. The client appends the inference path and uses `embodiment` to request a contract before the handshake. Pass your issued key directly. `Robot` and `robotctl` can look up a key in the environment or local login store; `PolicyClient` does neither. Use `None` only for a gateway that does not require authentication, such as the local mock.
+
+Each handshake reply has a 5-second timeout. After a successful handshake, the client uses `ready.inference_timeout_s` for the selected model. Missing or invalid values fall back to 5 seconds. An explicit `request_timeout_s` takes precedence for every model and handshake. The gateway sends a number of seconds greater than 0 and at most 300. A refused model selection leaves the previous timeout in effect.
 
 ## Methods
 
@@ -53,11 +55,7 @@ Make sure `hello` and `observation` match the contract for your assigned robot. 
 
 ## Advertise capabilities for this session
 
-The 0.2 client adapts your declaration after receiving `server_hello`. It keeps
-standard camera roles, includes a custom role only when the model requests it,
-and includes a sensor only when its name occurs in `requires.sensors`. For each
-sensor it includes, the client keeps the declared channels and shapes. After
-connecting, read `client.hello` to see what it sent.
+`connect()` and `select_model()` advertise all declared camera roles. `request()` filters observations to the images and frame history the active model requests. It reports any missing required image before sending. Sensors are offered only when their names occur in `requires.sensors`, with the declared channels and shapes. Read `client.hello` to see the offer.
 
 Check the session contract and send the required readings. The negotiation does not add missing cameras or sensors. It does not check the observation values you send. Existing contracts without sensors still work with older gateways. If the contract requires sensors, both the client and gateway must support the new fields. See [sensor inputs](../guides/sensors.md).
 
@@ -65,7 +63,7 @@ Check the session contract and send the required readings. The negotiation does 
 
 After connecting, read `server` for the parsed handshake, `session_id` for the session ID and `ready` for the ready message, including any revision metadata. After a request completes, `last_rtt_ms` records the elapsed time. If the response includes a `server_ms` value, you can read it from `last_server_ms`.
 
-`GatewayRefused` (import from `vla_maas_robot.client`) is a `ConnectionError` with `status` and `message` when the HTTP server rejects the WebSocket upgrade. `ProtocolError` represents a service `error` frame after the connection opens. Transport and timeout exceptions also propagate. `reset()` and `episode_result()` raise on an `error` reply and discard other replies; use `request()` if you need to check for `ok` yourself.
+`GatewayRefused` (import from `vla_maas_robot.client`) is a `ConnectionError` with `status` and `message` when the HTTP server rejects the WebSocket upgrade. Use `exc.code` and `exc.request_id` when provided. `ProtocolError` represents a service `error` frame after the connection opens. Transport and timeout exceptions also propagate. `reset()` and `episode_result()` raise on an `error` reply and discard other replies; use `request()` if you need to check for `ok` yourself.
 
 The client does not validate returned action arrays, implement automatic retries, reconnect, expose an async interface, or provide a context-manager API. Keep one request in flight and close a failed connection before trying to recover. See [reliability](../guides/reliability.md).
 

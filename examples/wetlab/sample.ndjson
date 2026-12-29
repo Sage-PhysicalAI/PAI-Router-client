@@ -1,0 +1,11 @@
+{"type":"run.started","run_id":"wlr_EXAMPLE","model":"sagevla-a2-g2","inference":false,"embodiment":"g202","instruction":"Return from the workstation to the table","action_chunk_indices":[25]}
+{"type":"chunk.started","block":25,"robot":"g202","node_id":"g202_station_to_desk"}
+{"type":"chunk.motion_end","block":25,"robot":"g202","node_id":"g202_station_to_desk","status":"succeeded","confirmed":true}
+{"type":"sample","block":25,"robot":"g202","node_id":"g202_station_to_desk","source":"joints","seq":0,"data":{"wall_time":1,"joints":{"names":["example_joint"],"positions":[0],"velocities":[0],"modes":[0],"error_codes":[0],"timestamp_ns":1000000000}}}
+{"type":"sample","block":25,"robot":"g202","node_id":"g202_station_to_desk","source":"base_pose","seq":0,"data":{"wall_time":1,"map_base_link":{"x":0,"y":0,"z":0},"odom_base_link":{"x":0,"y":0,"z":0},"left_ee":{},"right_ee":{}}}
+{"type":"sample","block":25,"robot":"g202","node_id":"g202_station_to_desk","source":"curr_pose_hd","seq":0,"data":{"wall_time":1,"pose":{"x":0,"y":0,"z":0,"qx":0,"qy":0,"qz":0,"qw":1,"yaw":0}}}
+{"type":"sample","block":25,"robot":"g202","node_id":"g202_station_to_desk","source":"end_effector","seq":0,"data":{"wall_time":1,"end_state":{"left_end_state":{"end_states":[]},"right_end_state":{"end_states":[]}}}}
+{"type":"sample","block":25,"robot":"g202","node_id":"g202_station_to_desk","source":"motion_control_status","seq":0,"data":{"wall_time":1,"status":{"control_mode":0,"error_code":0,"error_msg":""}}}
+{"type":"chunk.data_end","block":25,"robot":"g202","node_id":"g202_station_to_desk","counts":{"joints":1,"base_pose":1,"curr_pose_hd":1,"end_effector":1,"motion_control_status":1},"missing":[]}
+{"type":"motion.end","status":"finished","session_id":"wlr_EXAMPLE","s3_path":"s3://example/maas-backflow/20000101/session=wlr_EXAMPLE/","manifest_uri":"s3://example/maas-backflow/20000101/session=wlr_EXAMPLE/meta/info.json","error":null}
+{"type":"stream.end","status":"finished","session_id":"wlr_EXAMPLE","s3_path":"s3://example/maas-backflow/20000101/session=wlr_EXAMPLE/","manifest_uri":"s3://example/maas-backflow/20000101/session=wlr_EXAMPLE/meta/info.json","pending":[],"uploads":{"g202_station_to_desk":"pending"}}

@@ -5,7 +5,7 @@ description: "接入组织自己的 OpenAI / Anthropic 模型，配置模型卡�
 
 把你已有的机器人模型 API 接入 Baigong，再用同一套 MaaS-client 调用。模型与凭据只属于当前组织；你可以指定它执行任务，也可以让它参与自动选模。
 
-**最短路径：填写接口 → 配置模型卡 → 校验 → 检测连接 → 保存 → 复制调用 ID。**
+先填写接口和模型卡，校验后检测连接。需要确认动作格式时，可进行一次推理测试。启用并保存后复制调用 ID。
 
 ## 1. 接入前准备 {#before-you-start}
 
@@ -14,15 +14,15 @@ description: "接入组织自己的 OpenAI / Anthropic 模型，配置模型卡�
 - **模型接口**：OpenAI Chat Completions 或 Anthropic Messages 兼容的 HTTP(S) 地址、接口中的模型名、API Key（无需鉴权时留空）。
 - **输入要求**：需要哪些相机、图像尺寸、状态字段及排列顺序。
 - **动作格式**：每一步返回几列数字，各列含义、单位、坐标系、绝对或增量动作，以及控制频率。
-- **机器人型号**：模型实际支持哪种机器人，从平台已登记的型号中选择。
+- **物理维度**。关节输入或控制需要关节总数，夹爪输入或控制需要夹爪通道数。
 
 接口必须能根据图像、机器人状态和指令返回**数值动作矩阵**。普通聊天模型仅支持 OpenAI / Anthropic 协议，并不代表它已具备机器人控制能力。如果服务的输入、输出与下文不同，需要模型提供方在服务前增加适配。
 
-由组织所有者、组织管理员或平台管理员添加和修改配置；普通组织成员可查看。尚未出现在机器人列表中的型号，需要平台管理员先登记。
+组织所有者、组织管理员和平台管理员可以添加、修改配置，普通成员可以查看。
 
 ## 2. 填写基本信息 {#basic-info}
 
-打开 [模型页](https://baigong.shlab.org.cn/models)，点击 **接入自定义模型**。
+打开 [模型页](https://pai-router.shlab.org.cn/models)，点击**接入自定义模型**。本页介绍自有动作接口的 OpenAI 和 Anthropic 兼容协议。Poke / RoboAPI、DreamLabs 和 Wall-X 请先选对应协议并核对预填配置。
 
 | 字段 | 填什么 | 示例 |
 | --- | --- | --- |
@@ -31,8 +31,7 @@ description: "接入组织自己的 OpenAI / Anthropic 模型，配置模型卡�
 | 接口中的模型名 | 模型 API 的 `model` 参数，不能随意起名 | `my-fr3-policy` |
 | API 地址 | Baigong 服务器能访问的接口地址 | `https://policy.example.com/v1` |
 | API Key | **模型提供方的 Key**；不是 Baigong 客户端 Key | 无需鉴权时留空 |
-| 模型卡 YAML | 按下文示例填写模型自己的图像、状态和动作约定，直接粘贴文本 | 不提供平台模型卡模板下拉框 |
-| 支持的机器人型号 | 只勾选模型确实支持的机器人 | Franka FR3 |
+| 模型卡 YAML | 按服务的输入输出填写 | 见[单臂和双臂示例](#model-card) |
 | 启用模型 | 是否供本组织调用与选模 | 暂时不用时关闭，保留配置 |
 
 **接口地址的拼接规则：**
@@ -50,125 +49,92 @@ OpenAI 不会自动补 `/v1`，请按服务实际地址填写。地址不能包�
 
 ## 3. 模型卡 YAML 怎么写 {#model-card}
 
-**模型卡是数据说明书**：告诉 Baigong 怎么把机器人的图像和状态交给模型，以及如何解释模型返回的动作。它不是模型权重，也不是机器人驱动配置。填写一项技能或机器人型号，不会让模型自动学会该能力。
+模型卡描述服务能接收哪些输入、返回哪些动作。机型卡记录设备能力。不同机型只要相机、状态、动作和维度均符合要求，就能使用同一条已授权路由。握手时，网关会核对驱动声明的能力。坐标转换由驱动负责。
 
-切换到「模型卡 YAML」**直接粘贴文本**，不支持上传文件，也不提供平台模型卡模板列表。机器人勾选项与 YAML 的 `embodiments` 双向同步。先勾选机型会创建一份最小草稿，**不会自动生成图像、状态或动作配置**。
+在 `io` 中描述机器人侧的数据，用 `adapter` 描述与模型原生格式之间的转换。自定义卡不接受 `embodiments`、`verification` 或 `support_embodieds`。旧卡请按新格式重新填写。
 
-### 第一次接入，按这个顺序填写
+### 单臂末端位姿控制
 
-1. **向模型服务方拿到输入和输出说明。** 至少确认相机角色与尺寸、状态向量的排列顺序、每行动作的列数和含义、单位、坐标系、绝对或增量动作。仅有 API 地址和 Key，还无法确定这些内容。
-2. **复制下方示例到编辑区。** 它是一个假设的 FR3 接口示例，不是平台某个真实模型的配置。若你的模型不是这套格式，必须改完再用。
-3. **填写身份和机型。** 将 `id`、`display_name` 改成你的模型；`embodiments` 使用页面显示的机型 ID，也可通过复选框同步。
-4. **先对齐输入，再对齐输出。** `io.images` 写相机，`io.state` 写状态排列，`io.action.layout` 按返回矩阵的列顺序写动作；最后核对 `horizon` 和 `control_hz`。
-5. **技能不确定时先留空。** 使用 `routing: {skills: []}`，先指定模型验证动作链路；之后按[技能填写方法](#routing-skills)逐步补充。
-6. **先校验，再检测连接。** 校验不调用模型 API；检测会请求模型 API。字段不清楚时请服务方确认，不要用猜测的数据格式去控制机器人。
-
-| 服务方告诉你的内容 | 应填写的位置 | 示例含义 |
-| --- | --- | --- |
-| 接收一张名为 `image` 的 224×224 腕部图像 | `io.images.wrist` | `wrist` 是客户端相机角色；`key: image` 是传给模型的字段名 |
-| 状态是位置、四元数、夹爪共 8 个数 | `io.state` | `eef_pose` 的 `quat` 是 7 维，加上 `gripper` 1 维 |
-| 每次返回 10 行，每行同样 8 个数，都是绝对目标 | `io.action.layout`、`io.horizon` | 动作列顺序与状态分别配置，不会自动推断相同 |
-| 控制器每秒执行 30 步 | `io.control_hz` | 不是模型每秒请求次数 |
-
-YAML 使用空格缩进，建议每层两个空格，不使用 Tab。`#` 后是注释；`[pick, place]` 是列表；字段名区分大小写。固定版本为 `schema: maas-model/1`。
-
-### 完整示例：单臂末端位姿模型
-
-下面假设服务控制 Franka FR3，读取一张 224 × 224 腕部图像，以及「末端位置 + 四元数 + 夹爪」8 维状态，返回同样排列的 8 列绝对动作，每秒执行 30 步。
-
-**这是格式示例，不代表任意 FR3 模型都使用这套数据。** 图像尺寸、顺序、动作方式和频率都需与服务实际定义一致。
+以 FR3 为例，服务读取一张名为 `image` 的腕部图像。状态和动作每行都有 8 个值，按 `[x, y, z, qx, qy, qz, qw, gripper]` 排列。位置使用机器人基座坐标系，单位为米。四元数按 `xyzw` 排列。夹爪从 0（闭合）到 1（张开）。每次调用返回一步绝对目标。
 
 ```yaml
 schema: maas-model/1
 id: my_fr3_policy
-display_name: 我的 FR3 抓取模型
-model_type: custom_policy
-
 io:
+  pose_frame: robot_base
   images:
-    wrist:
-      key: image             # 传给模型的图像键名
-      size: [224, 224]        # [高, 宽]
-  state_key: state           # 传给模型的状态键名
+    wrist: {size: [224, 224]}
   state:
-    - {field: eef_pose, rotation: quat}
-    - {field: gripper, range: [0, 1]}
-  prompt_key: prompt         # 传给模型的任务指令键名
+    - {field: eef_pose, dim: 7}
+    - {field: gripper, dim: 1}
   action:
     space: eef_pose
     layout:
-      - {field: eef_pose, mode: absolute, rotation: quat}
-      - {field: gripper, mode: absolute, range: [0, 1]}
-  horizon: 10                # 一次预测的动作步数
-  control_hz: 30             # 每秒执行的动作步数
-
-embodiments:
-  fr3: {status: experimental}
-
-routing:
-  skills: []                 # 不确定时先留空，验证后再添加技能
-```
-
-此示例中的状态和每行动作依次为：
-
-```text
-[x, y, z, qx, qy, qz, qw, gripper]
-```
-
-位置单位为米，四元数顺序为 `xyzw`；夹爪 `0` 表示闭合、`1` 表示张开。位姿应与客户端的机器人基座坐标系一致。若模型采用专用任务坐标系，需要先由服务适配或提供正确的坐标变换，不能只改字段名。
-
-### 字段说明
-
-| 字段 | 作用与填写要求 |
-| --- | --- |
-| `schema` | 必填，固定为 `maas-model/1`。 |
-| `id` | 必填，模型卡自身的标识。1–64 位字母、数字、`.`、`_`、`-`，以字母或数字开头。**不是保存后生成的 `custom_...` 调用 ID**。 |
-| `display_name` | 可选，模型卡显示名称。控制台卡片优先使用基本信息中的「模型名称」。 |
-| `model_type` / `checkpoint` | 可选，模型类型与权重说明。不会代替基本信息中的 API 地址或 `model` 参数，也不会自动下载权重。 |
-| `io.images` | 图像角色与模型键名的映射。`wrist` / `front` 等是客户端相机角色；`key` 是服务接收的键名；`size` 为 `[高, 宽]`。图像会按要求保持比例缩放并填充。 |
-| `io.state` | 状态段列表，按顺序拼成一个向量。常用 `joint_pos`、`eef_pose`、`gripper`；实际可用字段取决于机器人。 |
-| `io.state_key` / `prompt_key` | 状态与任务指令在模型输入中的键名；默认分别为 `state` / `prompt`。 |
-| `io.state_dim` | 可选，状态向量零填充后的长度。只在模型需要固定填充维度时设置，不能小于实际状态宽度。 |
-| `io.action.space` | 动作空间，如 `joint_pos`、`eef_pose`。必须被所选机器人支持。 |
-| `io.action.layout` | 必填，按返回矩阵的列顺序描述动作段。每段明确 `field` 和 `mode`，夹爪段也要列出。 |
-| `rotation` | 位姿中的旋转表示：`quat`（四元数 xyzw）、`axis_angle`（3 维旋转向量，弧度）或 `rpy`（3 维欧拉角，弧度）。状态与动作分别设置。 |
-| `mode` | `absolute` 为绝对目标；`delta` 为增量。必须依据模型输出确定，不能混用。 |
-| `range` | 夹爪在模型原生数据中的 `[闭合值, 张开值]`。Baigong 根据它与标准 `[0, 1]` 相互换算。 |
-| `io.horizon` | 每次预测的动作步数；应与服务返回的动作块一致。 |
-| `io.control_hz` | 机器人动作执行频率，不是 HTTP 请求频率。 |
-| `embodiments` | 必填，至少一个平台已登记的机器人型号 ID。`experimental` 表示试验中；`verified` 表示已验证；`sim_only` 表示仅仿真。这些是声明，不替代兼容性校验。 |
-| `routing.skills` | 可选，用于选模的技能标签。初次接入可写 `[]`；根据规划返回的标签与真实执行表现维护，详见下节。它不会直接改变模型的动作能力。 |
-| `description`、`tags`、`training` | 可选说明信息，不影响接口鉴权。 |
-
-增量动作还需明确参考对象：`delta_ref: observation` 表示每行相对本次观测，`previous_row` 表示逐行累加；末端位姿可用 `translation_frame: base / tool`、`rotation_compose: base / tool` 声明基座或工具参考方式。选择错误可能格式校验通过，但执行方向错误，应由模型提供方确认。
-
-同一张卡支持多个机器人时，在 `embodiments` 下列出多个型号；某一型号需要不同格式时，可在该型号下用 `io` 覆盖公共设置。LIBERO 的 `libero_osc` 等专用格式需由服务方给出对应约定，不能直接作为真实机械臂动作使用。
-
-### routing.skills 应该填写什么？ {#routing-skills}
-
-**它表示“这个模型经验证擅长哪些动作”，不是要求用户先猜出一份完整技能清单。** 配置中写 `fold` 不会让只会抓取的模型学会折叠；也不要为了参与所有任务而把全部技能都填上。
-
-首次接入可以保持空列表，或只填服务方已经验证过的能力：
-
-```yaml
+      - {field: eef_pose, dim: 7, mode: absolute}
+      - {field: gripper, dim: 1, mode: absolute}
+  horizon: 1
+  control_hz: 30
+adapter:
+  images: {wrist: image}
+  state:
+    fields:
+      eef_pose: {rotation: quat}
+      gripper: {range: [0, 1]}
+  action:
+    fields:
+      eef_pose: {rotation: quat}
+      gripper: {range: [0, 1]}
 routing:
   skills: []
 ```
 
-空列表表示“尚未声明技能”，不是“支持全部技能”。它不阻止你直接指定这个模型调用；自动选模时，若有其他可用模型声明了匹配技能，会优先在那些模型中评分。没有技能匹配项时，才在已通过权限、机型兼容和在线检查的候选中兜底。
+### 双臂关节控制与原图输入
 
-**推荐按一次次实际执行来维护：**
-
-1. 用任务编排规划 subtask，查看返回的 `skills` 标签。例如“拿起红色方块”可能是 `pick`，“放进篮子”可能是 `place`。
-2. 用你的模型执行这些任务，记录机型、物体、环境、标签、成功/失败和耗时。任务目标和物体写在指令里，技能尽量复用简短动作名。
-3. 在多个有代表性的样本中确认表现后，再手动添加标签。比如 `pick` 成功 8/10、`place` 成功 9/10，结合失败原因判断是否声明这两项；这些数字仅是示例，不是平台的自动准入阈值。
-4. 后续发现某项能力不稳定，可以从 YAML 移除对应标签。成功率更新不会自动修改你的模型卡。
+以两条六轴臂的 `lab_dual` 为例，12 个活动关节先左后右，每条臂从基座排到法兰。夹爪独立上报，同样先左后右。驱动负责关节方向和零位转换。下面假设服务直接读取同名相机，状态与动作每行 14 列，顺序为 `[L1…L6, R1…R6, 左夹爪, 右夹爪]`。
 
 ```yaml
-# 已实际验证抓取和放置后，再修改为：
-routing:
-  skills: [pick, place]
+schema: maas-model/1
+id: lab_policy
+io:
+  images:
+    front: {size: any}
+    wrist_left: {size: any}
+    wrist_right: {size: any}
+  state:
+    - {field: joint_pos, dim: 12}
+    - {field: gripper, dim: 2}
+  action:
+    space: joint_pos
+    layout:
+      - {field: joint_pos, dim: 12, mode: absolute}
+      - {field: gripper, dim: 2, mode: absolute}
+  horizon: 1
+  control_hz: 20
 ```
+
+### 字段说明
+
+| 字段 | 填写方法 |
+| --- | --- |
+| `id` | 模型卡标识。长度为 1 至 64 个字符，可用字母、数字、点、下划线或连字符，首字符为字母或数字。调用模型时复制保存后生成的路由 ID。 |
+| `io.images` | 每个必需视角占一项。固定尺寸按 `[高, 宽]` 填写，各视角可不同。要保留原图，请将**所有视角**均设为 `size: any`。每张图高 × 宽最多 1,166,400 像素。1280 × 720 可以直接发送，1920 × 1080 需要先缩小。 |
+| `adapter.images` | 将相机角色映射到模型接收的字段名。同名可省略。 |
+| `io.state` | 按输入顺序列出各段，每段写 `field` 和 `dim`。传感器段改用 `field: sensor`、`sensor` 和 `channel`。 |
+| `io.action.space` 和 `io.action.layout` | 选择机械臂动作空间，按输出顺序列出各段。实机目标每段写 `field`、`dim` 和 `mode: absolute`。模型控制夹爪时加上 `gripper` 段。`libero_osc` 配合 `normalized_delta` 仅用于 LIBERO 仿真。 |
+| `dim` | 关节维度填机械臂关节总数。服务能处理任意关节数时，可将所有 `joint_pos` 和 `joint_vel` 段统一写成 `dim: any`。夹爪通道数仍需固定。单臂 `eef_pose` 为 7 维，双臂 `bimanual_eef_pose` 为 14 维。 |
+| `io.pose_frame` | 可选的末端位姿[坐标系说明](../models/compatibility.md)，不参与匹配。仅当服务同时接收并返回末端位姿，且目标沿用输入坐标系时，可填 `same_as_input`。 |
+| `io.horizon` 和 `io.control_hz` | 一次调用返回的动作步数和机器人每秒执行的步数。 |
+| `adapter.state.fields` 和 `adapter.action.fields` | 分别配置模型输入和输出使用的旋转表示（`quat`、`rpy` 或 `axis_angle`）和夹爪 `range`（从闭合到张开）。 |
+| `adapter.state.pad_to` | 服务要求固定长度时，在状态向量右侧补零到指定列数。 |
+| `adapter.action.expected_width` | 服务实际返回的总列数，包含末尾的填充列。若输入补到 32 列、动作返回有效的 14 列，则省略该项。仅在动作也返回 32 列时填 32。 |
+
+如果服务要求 `[L1…L6, 左夹爪, R1…R6, 右夹爪]`，在 `adapter.state` 和 `adapter.action` 下均写 `joint_layout: interleaved_grippers`。此格式要求左右臂关节数相同且固定，夹爪使用两个通道。
+
+如果服务返回末端位姿增量，在 `adapter.action.fields.eef_pose` 中写 `mode: delta`。`delta_ref` 可选 `observation`（相对本次观测）或 `previous_row`（逐行累加）。按服务要求将 `translation_frame` 和 `rotation_compose` 分别设为 `base` 或 `tool`。网关需要当前位姿才能换算成绝对目标，逆运动学由机器人或驱动处理。
+
+### 如何填写技能标签 {#routing-skills}
+
+首次接入可保留 `routing.skills: []`，先指定路由试跑。用代表性任务验证模型能力后，按规划返回的标签填写，例如 `skills: [pick, place]`。编排器先检查权限、兼容性和可用性，再优先考虑技能匹配的模型。没有匹配标签时可以在其他合格候选中选择。
 
 在客户端创建任务后，可以直接打印规划结果，无需额外再调用一次规划模型：
 
@@ -191,7 +157,7 @@ for subtask in task["plan"]["subtasks"]:
 
 ### 请求中的观测
 
-按上面的 YAML，第一段用户文本是如下 JSON（数值仅为说明）：
+上面的 FR3 单臂示例会将以下 JSON 作为第一段用户文本发送。
 
 ```json
 {
@@ -218,7 +184,7 @@ for subtask in task["plan"]["subtasks"]:
 {"actions": [[0.4, 0.0, 0.3, 0.0, 0.0, 0.0, 1.0, 1.0]]}
 ```
 
-这里仅展示一行以说明格式；上面的 `horizon: 10` 示例应返回 10 行，每行 8 列。所有数值必须有限，矩阵非空、各行等长；每列含义遵循 `io.action.layout`。
+FR3 示例的 `horizon: 1` 对应一行 8 列。动作矩阵必须非空，每行宽度一致，所有数值均须有限。
 
 OpenAI 将这段 JSON 放在 `choices[0].message.content` 字符串中；Anthropic 放在 `content` 数组的 `text` 块中。不要在 JSON 外加 Markdown 代码围栏或解释文字。也支持通过一个结构化工具结果返回同样的对象；Baigong 只读取数据，不执行工具。
 
@@ -226,17 +192,12 @@ OpenAI 将这段 JSON 放在 `choices[0].message.content` 字符串中；Anthrop
 
 ## 5. 校验、检测与保存 {#validate-and-save}
 
-| 操作 | 实际检查什么 | 是否调用模型 API |
-| --- | --- | --- |
-| **校验模型卡** | YAML 结构、字段与机器人兼容性，并用测试数据检查格式转换 | 否 |
-| **检测连接** | 按模型卡构造测试观测，对每个声明的机器人调用接口，校验返回动作格式 | **是，会消耗额度**，不执行机器人动作 |
-| **保存** | 校验并保存当前组织的配置；网关自动加载 | 保存本身不推理；启用后会有后台检查 |
+填写基本信息后按以下步骤操作。
 
-先填写基本信息，再校验 YAML。当前校验接口也要求名称、协议、API 地址和接口模型名齐全。校验结果不代表服务已连通；检测通过不代表真实任务成功。
-
-检测使用测试图像、零状态与检查指令。若服务不接受这种观测，需根据返回错误与服务提供方核对，不能把检测失败直接视为真实任务能力不足。
-
-**启用后的检查**：网关启动加载，以及空闲时每分钟最多一次的健康检查，可能调用模型 API。仅配置或暂时不用时，可以关闭「启用模型」后保存，保留模型卡和凭据，停止后续后台检查。停用不用于替代正在运行任务的停止操作。
+1. **校验模型卡**检查 YAML、字段维度和转换规则，不访问模型服务。
+2. **检测连接**检查服务可达性，服务支持时还会核对模型访问权限。此操作不请求推理。
+3. **单次推理测试**使用模拟的图像和状态调用一次厂商接口，检查返回动作。可能产生费用，不会驱动机器人。若服务不支持免推理检查，可使用这一步。
+4. 打开**启用模型**并保存。模型仅供当前组织使用。
 
 ## 6. 用 MaaS-client 调用 {#client-usage}
 
@@ -288,7 +249,7 @@ constraints = {
 | 现象 | 检查方法 |
 | --- | --- |
 | 找不到接入入口或不能编辑 | 确认当前组织与角色；成员可查看，所有者或管理员可修改。 |
-| YAML 校验失败 | 检查缩进、`schema`、未知字段、至少一个 `embodiments`，以及输入和动作空间是否被机器人支持。 |
+| YAML 校验失败 | 检查缩进、`schema`、字段名、关节和夹爪维度以及各视角的分辨率模式。 |
 | 名称、地址未填写而无法校验 | 先补齐「基本信息」，当前校验请求同时检查这些必填项。 |
 | 提示 `private API host is not permitted` | 地址在内网，联系管理员允许该主机；`localhost` 指的是 Baigong 服务器，不是用户电脑。 |
 | 检测返回 HTTP 401 / 403 | 确认模型服务的 API Key 与授权，不要误填 Baigong 客户端 Key。 |

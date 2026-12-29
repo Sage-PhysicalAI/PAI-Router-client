@@ -7,7 +7,7 @@
 # motion_enabled: true, `robotctl home`, and run --mode slow with the e-stop at hand.
 robot_id: quanta-x1pro-01
 gateway:
-  url: wss://gw.baigong.shlab.org.cn
+  url: wss://pai-router.shlab.org.cn/gateway
   model: dream1_quanta_x1_pro      # Dream-1 via the gateway's DreamLabs bridge (IK on the bridge)
   api_key_env: VLA_MAAS_API_KEY    # this robot's own MaaS key; the Dream key stays on the bridge
 driver:

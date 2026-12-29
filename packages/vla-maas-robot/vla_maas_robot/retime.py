@@ -37,6 +37,8 @@ def retime_bimanual_chunk(
         raise ValueError("retime needs two finite measured gripper values")
     out: list[Command] = []
     for row, cmd in enumerate(chunk):
+        if cmd.base_pose is not None:
+            raise ValueError("retime_bimanual_eef cannot insert rows for base_pose actions")
         if cmd.mode != "bimanual_eef_pose":
             raise ValueError("retime_bimanual_eef only accepts bimanual_eef_pose commands")
         target = geo.validate_bimanual_pose(cmd.target)

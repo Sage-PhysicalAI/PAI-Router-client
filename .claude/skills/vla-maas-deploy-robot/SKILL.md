@@ -16,7 +16,7 @@ network needs outbound 443 only. The server half is
 
 ## Inputs from the server operator
 
-- Public URL, e.g. `https://gw.baigong.shlab.org.cn`.
+- Public URL, e.g. `https://pai-router.shlab.org.cn/gateway`.
 - Model route, `pi05_piper` by default.
 - This arm's `robot_id`, and its key file `<robot_id>.env`. Keep the key file
   on this PC only.
@@ -44,8 +44,8 @@ Run from the MaaS-client checkout or source archive described in [the installati
    ```bash
    robotctl detect                     # arm guess from the CAN adapter, cameras with roles; moves nothing
    robotctl sdk --driver piper --install   # pip installs piper_sdk; ARX prints its manual steps
-   robotctl models --gateway https://gw.baigong.shlab.org.cn --embodiment piper   # models this key may use
-   robotctl init --gateway https://gw.baigong.shlab.org.cn --model pi05_piper --robot-id piper-01 --out piper-01.yaml \
+   robotctl models --gateway https://pai-router.shlab.org.cn/gateway --embodiment piper   # models this key may use
+   robotctl init --gateway https://pai-router.shlab.org.cn/gateway --model pi05_piper --robot-id piper-01 --out piper-01.yaml \
        --check-model                   # warns when the model needs a camera role this PC lacks
    ```
 
@@ -67,7 +67,7 @@ Run from the MaaS-client checkout or source archive described in [the installati
 
    ```bash
    python3 .claude/skills/vla-maas-deploy-robot/scripts/render_robot.py --out piper-01.yaml \
-       --robot-id piper-01 --gateway https://gw.baigong.shlab.org.cn \
+       --robot-id piper-01 --gateway https://pai-router.shlab.org.cn/gateway \
        --front-serial <realsense serial> --wrist-device 0 \
        --workspace 0.05 0.6 -0.4 0.4 0.02 0.5
 
@@ -135,7 +135,7 @@ Run from the MaaS-client checkout or source archive described in [the installati
    ```
 
    Or use the studio with a browser view (in a PJ-EAI/MaaS checkout):
-   `apps/vla-maas-studio/studio.py --robot-config piper-01.yaml --gateway https://gw.baigong.shlab.org.cn --api-key $VLA_MAAS_API_KEY --hardware`.
+   `apps/vla-maas-studio/studio.py --robot-config piper-01.yaml --gateway https://pai-router.shlab.org.cn/gateway --api-key $VLA_MAAS_API_KEY --hardware`.
 
 ## Without hardware
 

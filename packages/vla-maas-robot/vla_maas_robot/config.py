@@ -25,7 +25,7 @@ class GatewayConfig:
     url: str = ""  # empty: hardware-only use (robotctl selftest); check and run need it
     model: str = ""
     api_key: str | None = None
-    request_timeout_s: float = 5.0
+    request_timeout_s: float | None = None
 
 
 @dataclass
